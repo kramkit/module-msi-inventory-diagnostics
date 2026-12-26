@@ -1,0 +1,212 @@
+.kramkit-inventory-monitor {
+    display: grid;
+    gap: 2.4rem;
+}
+
+.kramkit-inventory-monitor > section,
+.kramkit-inventory-monitor__setup form {
+    min-width: 0;
+}
+
+.kramkit-inventory-monitor__panel {
+    border: 1px solid #d6d3d0;
+    padding: 2rem;
+}
+
+.kramkit-inventory-monitor__summary,
+.kramkit-inventory-monitor__setup {
+    display: grid;
+    gap: 1.6rem;
+}
+
+.kramkit-inventory-monitor__summary {
+    background: #f8f7f6;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    margin: 0 0 1.4rem;
+    padding: 1.4rem;
+}
+
+.kramkit-inventory-monitor__summary dt,
+.kramkit-inventory-monitor__secondary {
+    color: #57504d;
+    font-size: 1.2rem;
+    font-weight: 400;
+}
+
+.kramkit-inventory-monitor__summary dd {
+    font-weight: 600;
+    margin: .4rem 0 0;
+}
+
+.kramkit-inventory-monitor__warning {
+    background: #fff0d3;
+    border-inline-start: .4rem solid #a56b00;
+    color: #634300;
+    padding: 1rem 1.4rem;
+}
+
+.kramkit-inventory-monitor__stale {
+    color: #634300;
+    display: block;
+    margin-bottom: .5rem;
+}
+
+.kramkit-inventory-monitor__setup {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 38rem), 1fr));
+}
+
+.kramkit-inventory-monitor__fields,
+.kramkit-inventory-monitor__actions,
+.kramkit-inventory-monitor__pagination {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .8rem;
+}
+
+.kramkit-inventory-monitor__fields span {
+    display: block;
+    margin-bottom: .4rem;
+}
+
+.kramkit-inventory-monitor__fields button span {
+    margin-bottom: 0;
+}
+
+.kramkit-inventory-monitor__fields label {
+    max-width: 100%;
+}
+
+.kramkit-inventory-monitor__fields input,
+.kramkit-inventory-monitor__fields select {
+    max-width: 100%;
+}
+
+.kramkit-inventory-monitor__scroll,
+.kramkit-inventory-monitor__empty {
+    margin-top: 1.4rem;
+}
+
+.kramkit-inventory-monitor__scroll {
+    overflow-x: auto;
+}
+
+.kramkit-inventory-monitor .data-grid {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-inventory-monitor .data-grid tbody th {
+    background: #f5f4f2;
+    color: #303030;
+    border: 1px solid #d6d3d0;
+    font-weight: 600;
+    padding: 1rem;
+    text-align: start;
+}
+
+.kramkit-inventory-monitor__secondary {
+    display: block;
+    margin-top: .3rem;
+}
+
+.kramkit-inventory-monitor__state {
+    background: #eeeae7;
+    border-radius: .3rem;
+    display: inline-block;
+    font-weight: 600;
+    padding: .25rem .65rem;
+}
+
+.kramkit-inventory-monitor__state[data-state="open"] {
+    background: #f9e6e5;
+    color: #852422;
+}
+
+.kramkit-inventory-monitor__state[data-state="verifying"],
+.kramkit-inventory-monitor__state[data-state="recovering"] {
+    background: #fff0d3;
+    color: #634300;
+}
+
+.kramkit-inventory-monitor__state[data-state="clear"],
+.kramkit-inventory-monitor__state[data-state="resolved"] {
+    background: #e2f1e7;
+    color: #204b32;
+}
+
+.kramkit-inventory-monitor summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.kramkit-inventory-monitor details p,
+.kramkit-inventory-monitor__evidence,
+.kramkit-inventory-monitor__pagination {
+    margin: .8rem 0 0;
+}
+
+.kramkit-inventory-monitor .data-grid .kramkit-inventory-monitor__evidence th,
+.kramkit-inventory-monitor .data-grid .kramkit-inventory-monitor__evidence td {
+    border: 1px solid #d6d3d0;
+    padding: .55rem;
+}
+
+.kramkit-inventory-monitor :focus-visible {
+    outline: 2px solid #176291;
+    outline-offset: 2px;
+}
+
+.kramkit-inventory-monitor__timeline {
+    margin-top: 1rem;
+}
+
+.kramkit-inventory-monitor__timeline ol {
+    padding-inline-start: 1.6rem;
+}
+
+.kramkit-inventory-monitor__timeline li {
+    margin: .7rem 0;
+}
+
+.kramkit-inventory-monitor .data-grid > thead > tr > th {
+    word-break: normal;
+    overflow-wrap: normal;
+    white-space: nowrap;
+}
+
+.kramkit-inventory-monitor__cron {
+    margin-block: 1.2rem;
+}
+
+.kramkit-inventory-monitor__previous {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .kramkit-inventory-monitor__evidence thead {
+        clip-path: inset(50%);
+        height: 1px;
+        overflow: hidden;
+        position: absolute;
+        width: 1px;
+    }
+
+    .kramkit-inventory-monitor__previous,
+    .kramkit-inventory-monitor__evidence,
+    .kramkit-inventory-monitor__evidence tbody,
+    .kramkit-inventory-monitor__evidence tr,
+    .kramkit-inventory-monitor__evidence th,
+    .kramkit-inventory-monitor__evidence td {
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+    }
+
+    .kramkit-inventory-monitor__evidence td::before {
+        color: #57504d;
+        content: attr(data-stage);
+        display: block;
+        font-size: 1.2rem;
+    }
+}

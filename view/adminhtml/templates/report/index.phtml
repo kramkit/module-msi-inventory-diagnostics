@@ -1,0 +1,450 @@
+<?php
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Report $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$inputs = $block->getData('inputs') ?? ['sku' => $block->initialSku(), 'website' => '', 'qty' => '1'];
+$report = $block->getData('report');
+$formKey = $block->getFormKey();
+$reportUrl = $block->getUrl('msidiagnostics/report/index');
+$monitorUrl = $block->getUrl('msidiagnostics/monitor/index');
+?>
+<div class="kramkit-msi-diagnostics">
+    <?php if ($error = $block->getData('error')): ?>
+        <div class="message message-error error" role="alert">
+            <?= $escaper->escapeHtml($error) ?>
+        </div>
+    <?php endif; ?>
+    <form class="kramkit-msi-diagnostics__form"
+          method="post"
+          action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/report/index', ['_current' => false])) ?>"
+          data-mage-init='{"validation": {}}'>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <p><?= $escaper->escapeHtml(__('Check product status and available quantity by website.')) ?></p>
+        <div class="kramkit-msi-diagnostics__fields">
+            <div class="admin__field _required">
+                <label class="admin__field-label" for="msi-diagnostics-sku">
+                    <span><?= $escaper->escapeHtml(__('Product SKU')) ?></span>
+                </label>
+                <div class="admin__field-control">
+                    <input class="admin__control-text"
+                           type="text"
+                           id="msi-diagnostics-sku"
+                           name="sku"
+                           value="<?= $escaper->escapeHtmlAttr($inputs['sku']) ?>"
+                           autocomplete="off"
+                           spellcheck="false"
+                           required
+                           data-validate='{"required-entry": true}'>
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="msi-diagnostics-website">
+                    <span><?= $escaper->escapeHtml(__('Website')) ?></span>
+                </label>
+                <div class="admin__field-control">
+                    <select class="admin__control-select" id="msi-diagnostics-website" name="website">
+                        <option value=""><?= $escaper->escapeHtml(__('All storefront websites')) ?></option>
+                        <?php foreach ($block->getWebsiteOptions() as $code => $name): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                                <?php if ((string) $code === $inputs['website']): ?> selected<?php endif; ?>>
+                                <?= $escaper->escapeHtml(__('%1 (%2)', $name, $code)) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="admin__field _required">
+                <label class="admin__field-label" for="msi-diagnostics-qty">
+                    <span><?= $escaper->escapeHtml(__('Requested quantity')) ?></span>
+                </label>
+                <div class="admin__field-control">
+                    <input class="admin__control-text"
+                           type="text"
+                           inputmode="decimal"
+                           id="msi-diagnostics-qty"
+                           name="qty"
+                           value="<?= $escaper->escapeHtmlAttr($inputs['qty']) ?>"
+                           aria-describedby="msi-diagnostics-qty-hint"
+                           required
+                           data-validate='{"required-entry": true, "validate-number": true,
+                               "validate-greater-than-zero": true}'>
+                </div>
+            </div>
+            <button class="action-primary" type="submit">
+                <span><?= $escaper->escapeHtml(__('Run diagnosis')) ?></span>
+            </button>
+        </div>
+        <details class="kramkit-msi-diagnostics__details"
+            <?php if (($inputs['store'] ?? '') !== '' || ($inputs['group'] ?? '') !== ''): ?> open<?php endif; ?>>
+            <summary><?= $escaper->escapeHtml(__('Store view and customer group')) ?></summary>
+            <div class="kramkit-msi-diagnostics__fields">
+                <label>
+                    <?= $escaper->escapeHtml(__('Store view')) ?>
+                    <select class="admin__control-select" name="store">
+                        <option value=""><?= $escaper->escapeHtml(__('Default view for each website')) ?></option>
+                        <?php foreach ($block->storeOptions() as $code => $name): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                                <?php if ((string)$code === ($inputs['store'] ?? '')): ?> selected<?php endif; ?>>
+                                <?= $escaper->escapeHtml($name) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label>
+                    <?= $escaper->escapeHtml(__('Customer group for quantity limits')) ?>
+                    <select class="admin__control-select" name="group">
+                        <option value=""><?= $escaper->escapeHtml(__('Current Magento context')) ?></option>
+                        <?php foreach ($block->groupOptions() as $id => $name): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($id) ?>"
+                                <?php if ((string)$id === ($inputs['group'] ?? '')): ?> selected<?php endif; ?>>
+                                <?= $escaper->escapeHtml($name) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            </div>
+        </details>
+        <p id="msi-diagnostics-qty-hint" class="kramkit-msi-diagnostics__note">
+            <?= $escaper->escapeHtml(__('Use a decimal point and up to four decimal places for quantity.')) ?>
+        </p>
+    </form>
+
+    <?php if ($report !== null): ?>
+        <?php if (array_key_exists('components', $report) && $report['components'] === null): ?>
+            <p class="message message-warning"><?= $escaper->escapeHtml(__('Component lookup unavailable.')) ?></p>
+        <?php else: ?>
+            <?= $block->getChildHtml('components') ?>
+        <?php endif; ?>
+        <section aria-labelledby="msi-diagnostics-comparison">
+            <h2 id="msi-diagnostics-comparison"><?= $escaper->escapeHtml(__('Website comparison')) ?></h2>
+            <dl class="kramkit-msi-diagnostics__facts">
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Product SKU')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($report['sku']) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Product type')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($report['product_type']) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Requested quantity')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($block->formatQuantity($report['requested_qty'])) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Generated at (UTC)')) ?></dt>
+                    <dd>
+                        <time datetime="<?= $escaper->escapeHtmlAttr($report['generated_at']) ?>">
+                            <?= $escaper->escapeHtml($report['generated_at']) ?>
+                        </time>
+                    </dd>
+                </div>
+            </dl>
+            <p class="kramkit-msi-diagnostics__note">
+                <?= $escaper->escapeHtml(__(
+                    'A pass covers catalog and inventory checks only. Checkout can still apply other rules.'
+                )) ?>
+                <?= $escaper->escapeHtml(__('Websites can share a stock, so read each row independently.')) ?>
+            </p>
+            <div class="kramkit-msi-diagnostics__scroll"
+                 role="region" aria-labelledby="msi-diagnostics-comparison" tabindex="0">
+                <table class="data-grid kramkit-msi-responsive">
+                    <thead>
+                    <tr>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Website')) ?></th>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Stock')) ?></th>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Result')) ?></th>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('MSI salable')) ?></th>
+                        <th class="data-grid-th" scope="col">
+                            <?= $escaper->escapeHtml(__('Requested quantity salable')) ?>
+                        </th>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Salable quantity')) ?></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($report['websites'] as $index => $website): ?>
+                        <tr>
+                            <th scope="row">
+                                <a href="#msi-diagnostics-website-<?= $escaper->escapeHtmlAttr($index) ?>">
+                                    <?= $escaper->escapeHtml(
+                                        __('%1 (%2)', $website['website_name'], $website['website'])
+                                    ) ?>
+                                </a>
+                            </th>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('Stock')) ?>">
+                                <?= $escaper->escapeHtml(
+                                    $block->getStockLabel($website['stock_id'], $website['stock_name'])
+                                ) ?>
+                            </td>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('Result')) ?>">
+                                <span class="kramkit-msi-diagnostics__status"
+                                      data-status="<?= $escaper->escapeHtmlAttr($website['status']) ?>">
+                                    <?= $escaper->escapeHtml($block->getStatusLabel($website['status'])) ?>
+                                </span>
+                            </td>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('MSI salable')) ?>">
+                                <?= $escaper->escapeHtml($block->formatFlag($website['salable'])) ?>
+                            </td>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('Requested quantity salable')) ?>">
+                                <?= $escaper->escapeHtml($block->formatFlag($website['requested_salable'])) ?>
+                            </td>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('Salable quantity')) ?>">
+                                <?= $escaper->escapeHtml($block->formatQuantity($website['salable_qty'])) ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <form class="kramkit-msi-diagnostics__export" method="post"
+                  action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/report/download')) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                <?php foreach (['sku', 'website', 'qty', 'store', 'group'] as $name): ?>
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($inputs[$name] ?? '') ?>">
+                <?php endforeach; ?>
+                <button type="submit" class="action-secondary">
+                    <?= $escaper->escapeHtml(__('Download redacted JSON')) ?>
+                </button>
+                <p class="kramkit-msi-diagnostics__note">
+                    <?= $escaper->escapeHtml(__(
+                        'Runs a fresh check without identifiers or messages. Review quantities before sharing.'
+                    )) ?>
+                </p>
+            </form>
+        </section>
+
+        <?= $block->getChildHtml('health') ?>
+        <?php foreach ($report['websites'] as $index => $website): ?>
+            <?php $headingId = 'msi-diagnostics-website-' . $index; ?>
+            <section class="kramkit-msi-diagnostics__website"
+                     aria-labelledby="<?= $escaper->escapeHtmlAttr($headingId) ?>">
+                <h3 id="<?= $escaper->escapeHtmlAttr($headingId) ?>" tabindex="-1">
+                    <?= $escaper->escapeHtml(__('%1 (%2)', $website['website_name'], $website['website'])) ?>
+                </h3>
+                <?php if ($website['findings']): ?>
+                    <ul class="kramkit-msi-diagnostics__findings" role="list">
+                        <?php foreach ($website['findings'] as $finding): ?>
+                            <li>
+                                <span class="kramkit-msi-diagnostics__status"
+                                      data-status="<?= $escaper->escapeHtmlAttr($finding['severity']) ?>">
+                                    <?= $escaper->escapeHtml($block->getSeverityLabel($finding['severity'])) ?>
+                                </span>
+                                <div>
+                                    <p><?= $escaper->escapeHtml($finding['message']) ?></p>
+                                    <?php if ($finding['action'] !== ''): ?>
+                                        <p class="kramkit-msi-diagnostics__note">
+                                            <?= $escaper->escapeHtml($finding['action']) ?>
+                                        </p>
+                                    <?php endif; ?>
+                                </div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <p><?= $escaper->escapeHtml(__('No findings for this website.')) ?></p>
+                <?php endif; ?>
+
+                <?php if ($website['alternative_qty'] !== null): ?>
+                    <form method="post" action="<?= $escaper->escapeUrl($reportUrl) ?>">
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                        <?php $scope = [
+                            'sku' => $report['sku'], 'website' => $website['website'],
+                            'store' => $report['store'], 'group' => $report['customer_group_id'] ?? '',
+                        ]; ?>
+                        <?php foreach ($scope as $key => $value): ?>
+                            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                                   value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                        <?php endforeach; ?>
+                        <p><?= $escaper->escapeHtml(__(
+                            'Magento accepted %1 in a separate inventory check. Other cart rules may apply.',
+                            $website['alternative_qty']
+                        )) ?></p>
+                        <button type="submit" class="action-secondary" name="qty"
+                                value="<?= $escaper->escapeHtmlAttr($website['alternative_qty']) ?>">
+                            <?= $escaper->escapeHtml(__('Run diagnosis for this quantity')) ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
+
+                <details class="kramkit-msi-diagnostics__details">
+                    <summary><?= $escaper->escapeHtml(__('Compare before and after a change')) ?></summary>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Save a fresh snapshot of this website request. The file includes SKUs and source identifiers.'
+                    )) ?></p>
+                    <form method="post"
+                          action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/comparison/index')) ?>">
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                        <input type="hidden" name="operation" value="single">
+                        <input type="hidden" name="sku" value="<?= $escaper->escapeHtmlAttr($report['sku']) ?>">
+                        <input type="hidden" name="website"
+                               value="<?= $escaper->escapeHtmlAttr($website['website']) ?>">
+                        <input type="hidden" name="qty"
+                               value="<?= $escaper->escapeHtmlAttr($report['requested_qty']) ?>">
+                        <input type="hidden" name="store" value="<?= $escaper->escapeHtmlAttr($report['store']) ?>">
+                        <input type="hidden" name="group"
+                               value="<?= $escaper->escapeHtmlAttr($report['customer_group_id'] ?? '') ?>">
+                        <button type="submit" class="action-secondary">
+                            <?= $escaper->escapeHtml(__('Download snapshot')) ?>
+                        </button>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/comparison/index')) ?>">
+                            <?= $escaper->escapeHtml(__('Compare a saved snapshot')) ?>
+                        </a>
+                    </form>
+                </details>
+
+                <?php if ($block->canViewHolds() && $website['stock_id'] !== null
+                    && $website['reservations'] !== null): ?>
+                    <form method="post"
+                          action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/hold/index')) ?>">
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                        <input type="hidden" name="sku" value="<?= $escaper->escapeHtmlAttr($report['sku']) ?>">
+                        <input type="hidden" name="website"
+                               value="<?= $escaper->escapeHtmlAttr($website['website']) ?>">
+                        <button type="submit" class="action-secondary">
+                            <?= $escaper->escapeHtml(__('View orders behind reservations')) ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
+
+                <?php if ($block->canWatch($report)): ?>
+                    <form method="post" action="<?= $escaper->escapeUrl($monitorUrl) ?>">
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                        <input type="hidden" name="sku" value="<?= $escaper->escapeHtmlAttr($report['sku']) ?>">
+                        <input type="hidden" name="website"
+                               value="<?= $escaper->escapeHtmlAttr($website['website']) ?>">
+                        <input type="hidden" name="qty"
+                               value="<?= $escaper->escapeHtmlAttr($report['requested_qty']) ?>">
+                        <input type="hidden" name="store" value="<?= $escaper->escapeHtmlAttr($report['store']) ?>">
+                        <input type="hidden" name="group"
+                               value="<?= $escaper->escapeHtmlAttr($report['customer_group_id'] ?? '') ?>">
+                        <button type="submit" class="action-secondary" name="monitor_action" value="watch">
+                            <?= $escaper->escapeHtml(__('Monitor this request')) ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
+
+                <?php if ($website['errors']): ?>
+                    <h4><?= $escaper->escapeHtml(__('Magento requested quantity errors')) ?></h4>
+                    <ul class="kramkit-msi-diagnostics__errors">
+                        <?php foreach ($website['errors'] as $error): ?>
+                            <li>
+                                <?= $escaper->escapeHtml($error['message']) ?>
+                                <code><?= $escaper->escapeHtml($error['code']) ?></code>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+
+                <details class="kramkit-msi-diagnostics__details">
+                    <summary><?= $escaper->escapeHtml(__('Stock quantities and reservations')) ?></summary>
+                    <p class="kramkit-msi-diagnostics__note">
+                        <?= $escaper->escapeHtml(__(
+                            'Calculated quantity = stock data quantity + net reservations − out-of-stock threshold.'
+                        )) ?>
+                        <?= $escaper->escapeHtml(__('Magento applies the stock data salability flag separately.')) ?>
+                    </p>
+                    <dl class="kramkit-msi-diagnostics__facts">
+                        <?php foreach ($block->getStockFacts($website) as [$label, $value]): ?>
+                            <div>
+                                <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                <dd><?= $escaper->escapeHtml($value) ?></dd>
+                            </div>
+                        <?php endforeach; ?>
+                    </dl>
+                    <h4><?= $escaper->escapeHtml(__('Reservation sample')) ?></h4>
+                    <?php if ($website['reservations'] === null): ?>
+                        <p><?= $escaper->escapeHtml(__('Reservation sample unavailable.')) ?></p>
+                    <?php else: ?>
+                        <?php if ($website['reservations']['truncated']): ?>
+                            <p class="message message-warning">
+                                <?= $escaper->escapeHtml(__(
+                                    'The recent sample contains %1 retained events.',
+                                    $website['reservations']['events']
+                                )) ?>
+                                <?= $escaper->escapeHtml(__(
+                                    'Partial group quantities cannot establish a finalized order imbalance.'
+                                )) ?>
+                            </p>
+                        <?php endif; ?>
+                        <p class="kramkit-msi-diagnostics__note">
+                            <?= $escaper->escapeHtml(__(
+                                'Net reservations use Magento’s full result for the SKU and stock.'
+                            )) ?>
+                        </p>
+                        <dl class="kramkit-msi-diagnostics__facts">
+                            <?php $facts = $block->getReservationFacts($website['reservations']); ?>
+                            <?php foreach ($facts as [$label, $value]): ?>
+                                <div>
+                                    <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($value) ?></dd>
+                                </div>
+                            <?php endforeach; ?>
+                        </dl>
+                    <?php endif; ?>
+                </details>
+
+                <details class="kramkit-msi-diagnostics__details">
+                    <summary><?= $escaper->escapeHtml(__('Source assignments')) ?></summary>
+                    <form method="post"
+                          action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/sourcehealth/index')) ?>">
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                        <input type="hidden" name="sku" value="<?= $escaper->escapeHtmlAttr($report['sku']) ?>">
+                        <input type="hidden" name="website"
+                               value="<?= $escaper->escapeHtmlAttr($website['website']) ?>">
+                        <input type="hidden" name="store" value="<?= $escaper->escapeHtmlAttr($report['store']) ?>">
+                        <button type="submit" class="action-secondary">
+                            <?= $escaper->escapeHtml(__('Check low quantity thresholds')) ?>
+                        </button>
+                    </form>
+                    <?php if (!$website['sources']): ?>
+                        <p><?= $escaper->escapeHtml(__('No source details were returned.')) ?></p>
+                    <?php else: ?>
+                        <table class="data-grid">
+                            <thead>
+                            <tr>
+                                <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Source code')) ?></th>
+                                <th class="data-grid-th" scope="col">
+                                    <?= $escaper->escapeHtml(__('Linked to stock')) ?>
+                                </th>
+                                <th class="data-grid-th" scope="col">
+                                    <?= $escaper->escapeHtml(__('Source enabled')) ?>
+                                </th>
+                                <th class="data-grid-th" scope="col">
+                                    <?= $escaper->escapeHtml(__('Source item in stock')) ?>
+                                </th>
+                                <th class="data-grid-th" scope="col">
+                                    <?= $escaper->escapeHtml(__('Source item quantity')) ?>
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($website['sources'] as $source): ?>
+                                <tr>
+                                    <th scope="row"><?= $escaper->escapeHtml($source['code']) ?></th>
+                                    <td><?= $escaper->escapeHtml($block->formatFlag($source['linked'])) ?></td>
+                                    <td><?= $escaper->escapeHtml($block->formatFlag($source['enabled'])) ?></td>
+                                    <td><?= $escaper->escapeHtml($block->formatFlag($source['in_stock'])) ?></td>
+                                    <td><?= $escaper->escapeHtml($block->formatQuantity($source['qty'])) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php endif; ?>
+                </details>
+
+                <details class="kramkit-msi-diagnostics__details">
+                    <summary><?= $escaper->escapeHtml(__('Catalog and inventory settings')) ?></summary>
+                    <dl class="kramkit-msi-diagnostics__facts">
+                        <?php foreach ($block->getConfigurationFacts($website) as [$label, $value]): ?>
+                            <div>
+                                <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                <dd><?= $escaper->escapeHtml($value) ?></dd>
+                            </div>
+                        <?php endforeach; ?>
+                    </dl>
+                </details>
+            </section>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</div>

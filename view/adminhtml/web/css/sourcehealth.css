@@ -1,0 +1,9 @@
+.kramkit-msi-sourcehealth .kramkit-msi-sourcehealth__quantity {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1025px) {
+    .kramkit-msi-sourcehealth .kramkit-msi-sourcehealth__quantity {
+        text-align: end;
+    }
+}

@@ -1,0 +1,156 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Fulfillmenthistory\Panel $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$history = $block->getHistory();
+if ($history === null) {
+    return;
+}
+$headings = ['invoice' => __('Invoices'), 'shipment' => __('Shipments'), 'creditmemo' => __('Credit memos')];
+?>
+<section class="kramkit-fulfillment-history" aria-labelledby="kramkit-fulfillment-history-heading">
+    <h2 id="kramkit-fulfillment-history-heading"><?= $escaper->escapeHtml(__('Fulfillment History')) ?></h2>
+    <?php if ($history['status'] === 'changed'): ?>
+        <p class="message message-warning">
+            <?= $escaper->escapeHtml(__('Fulfillment evidence changed during the trace. Run the trace again.')) ?>
+        </p>
+    <?php elseif ($history['status'] === 'unavailable'): ?>
+        <p class="message message-warning">
+            <?= $escaper->escapeHtml(__('Fulfillment history is unavailable. Run the trace again.')) ?>
+        </p>
+    <?php else: ?>
+        <p><?= $escaper->escapeHtml(__(
+            'These quantities come from sales document lines. Verify source deductions, reservation changes,'
+            . ' and returns to stock against inventory evidence.'
+        )) ?></p>
+        <p><?= $escaper->escapeHtml(__(
+            'Canceled documents are retained for review. Compare composite parent and child lines separately.'
+        )) ?></p>
+        <?php foreach ($history['types'] as $type => $sample): ?>
+            <section aria-labelledby="kramkit-fulfillment-history-<?= $escaper->escapeHtmlAttr($type) ?>">
+                <h3 id="kramkit-fulfillment-history-<?= $escaper->escapeHtmlAttr($type) ?>">
+                    <?= $escaper->escapeHtml($headings[$type]) ?>
+                </h3>
+                <?php if ($sample['documents_truncated'] || $sample['lines_truncated']): ?>
+                    <p class="message message-warning">
+                        <?= $escaper->escapeHtml(__(
+                            'This sample reached a document or line limit. Older documents or additional lines'
+                            . ' may be absent.'
+                        )) ?>
+                    </p>
+                <?php endif; ?>
+                <?php if ($sample['documents'] === []): ?>
+                    <p><?= $escaper->escapeHtml(__('No documents are recorded for this order.')) ?></p>
+                <?php endif; ?>
+                <?php foreach ($sample['documents'] as $id => $document): ?>
+                    <?php
+                    $label = $document['number'] !== null && $document['number'] !== ''
+                        ? __('Document %1', $document['number'])
+                        : __('Document ID %1', $id);
+                    $createdAt = $document['created_at'];
+                    $dateTime = str_replace(' ', 'T', $createdAt) . 'Z';
+                    $tableLabel = 'kramkit-history-lines-' . $type . '-' . $id;
+                    ?>
+                    <details class="kramkit-history-document">
+                        <summary>
+                            <strong><?= $escaper->escapeHtml($label) ?></strong>
+                            <?php if ($document['state'] !== null): ?>
+                                <span class="kramkit-history-state">
+                                    <?= $escaper->escapeHtml($block->getStateLabel($document['state'])) ?>
+                                </span>
+                            <?php endif; ?>
+                            <time class="kramkit-history-date" datetime="<?= $escaper->escapeHtmlAttr($dateTime) ?>">
+                                <?= $escaper->escapeHtml(__('%1 UTC', $createdAt)) ?>
+                            </time>
+                        </summary>
+                        <?php if ($type === 'shipment'): ?>
+                            <dl class="kramkit-history-source">
+                                <dt><?= $escaper->escapeHtml(__('Recorded MSI source')) ?></dt>
+                                <dd>
+                                    <?php if ($document['source'] !== null && $document['source'] !== ''): ?>
+                                        <?= $escaper->escapeHtml($document['source']) ?>
+                                    <?php elseif ($history['sources_available']): ?>
+                                        <?= $escaper->escapeHtml(__('No source association recorded')) ?>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('Source associations unavailable')) ?>
+                                    <?php endif; ?>
+                                </dd>
+                            </dl>
+                        <?php endif; ?>
+                        <?php if ($document['lines'] === []): ?>
+                            <p><?= $escaper->escapeHtml(__('No lines in this sample.')) ?></p>
+                        <?php else: ?>
+                            <div class="kramkit-history-table"
+                                 role="region"
+                                 aria-labelledby="<?= $escaper->escapeHtmlAttr($tableLabel) ?>"
+                                 tabindex="0">
+                                <table class="data-grid">
+                                    <caption id="<?= $escaper->escapeHtmlAttr($tableLabel) ?>">
+                                        <?= $escaper->escapeHtml(__('Item quantities for %1', $label)) ?>
+                                    </caption>
+                                    <thead>
+                                    <tr>
+                                        <th scope="col"><?= $escaper->escapeHtml(__('Document SKU')) ?></th>
+                                        <th scope="col"><?= $escaper->escapeHtml(__('Order item')) ?></th>
+                                        <th scope="col" class="kramkit-history-qty">
+                                            <?= $escaper->escapeHtml(__('Quantity')) ?>
+                                        </th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <?php foreach ($document['lines'] as $line): ?>
+                                        <tr>
+                                            <td>
+                                                <?= $escaper->escapeHtml(
+                                                    $line['sku'] !== null && $line['sku'] !== ''
+                                                        ? $line['sku']
+                                                        : __('Unavailable')
+                                                ) ?>
+                                            </td>
+                                            <td>
+                                                <?php if ($line['order_item_id'] === null): ?>
+                                                    <?= $escaper->escapeHtml(__('No order item reference')) ?>
+                                                <?php elseif (!$line['order_item_matched']): ?>
+                                                    <?= $escaper->escapeHtml(__(
+                                                        'Unresolved item ID %1',
+                                                        $line['order_item_id']
+                                                    )) ?>
+                                                <?php else: ?>
+                                                    <?= $escaper->escapeHtml(__('ID %1', $line['order_item_id'])) ?>
+                                                    <?php if ($line['order_parent_id'] !== null): ?>
+                                                        <span class="kramkit-history-line-detail">
+                                                            <?= $escaper->escapeHtml(__(
+                                                                'Parent item ID %1',
+                                                                $line['order_parent_id']
+                                                            )) ?>
+                                                        </span>
+                                                    <?php endif; ?>
+                                                    <?php if ($line['order_sku'] !== $line['sku']): ?>
+                                                        <span class="kramkit-history-line-detail">
+                                                            <?= $escaper->escapeHtml(__(
+                                                                'Order SKU %1',
+                                                                $line['order_sku'] !== null && $line['order_sku'] !== ''
+                                                                    ? $line['order_sku']
+                                                                    : __('Unavailable')
+                                                            )) ?>
+                                                        </span>
+                                                    <?php endif; ?>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="kramkit-history-qty">
+                                                <?= $escaper->escapeHtml($line['quantity'] ?? __('Unavailable')) ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php endif; ?>
+                    </details>
+                <?php endforeach; ?>
+            </section>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</section>

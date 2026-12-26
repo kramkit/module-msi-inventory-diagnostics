@@ -1,0 +1,56 @@
+.kramkit-msi-review__form {
+    margin-bottom: 2.4rem;
+    max-width: 72rem;
+}
+
+.kramkit-msi-review__form .admin__field {
+    margin-bottom: 1.2rem;
+}
+
+.kramkit-msi-review__form textarea {
+    display: block;
+    font-family: monospace;
+    width: 100%;
+}
+
+.kramkit-msi-review code {
+    overflow-wrap: anywhere;
+}
+
+.kramkit-msi-review__results {
+    display: grid;
+    gap: 1.6rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
+    list-style: none;
+    padding: 0;
+}
+
+.kramkit-msi-review__result {
+    background-color: #f8f8f8;
+    border: 1px solid #d6d6d6;
+    padding: 1.6rem;
+}
+
+.kramkit-msi-review__facts {
+    column-gap: 1.2rem;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    margin: 1.2rem 0;
+    row-gap: .4rem;
+}
+
+.kramkit-msi-review__facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+@media screen and (max-width: 480px) {
+    .kramkit-msi-review__facts {
+        grid-template-columns: 1fr;
+    }
+
+    .kramkit-msi-review__facts dd {
+        margin-bottom: .6rem;
+    }
+}

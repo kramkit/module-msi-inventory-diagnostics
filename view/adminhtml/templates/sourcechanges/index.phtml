@@ -1,0 +1,111 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Sourcechanges\Dashboard $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$report = $block->getData('report');
+if (!$report): ?>
+    <div class="message message-error error" role="alert">
+        <?= $escaper->escapeHtml($block->getData('error')) ?>
+    </div>
+    <?php return;
+endif;
+$filters = $report['filters'];
+$coverage = $report['coverage'];
+$summary = $report['summary'];
+$fields = ['source' => __('Source code'), 'sku' => __('SKU'), 'website' => __('Website code')];
+$ranges = [1 => __('Last 24 hours'), 7 => __('Last 7 days'), 30 => __('Last 30 days')];
+$formKey = $block->getFormKey();
+$action = $block->getUrl('msidiagnostics/sourcechanges/index', ['_current' => false]);
+?>
+<div class="kramkit-inventory-monitor">
+    <nav class="kramkit-inventory-monitor__actions" aria-label="<?= $escaper->escapeHtmlAttr(__('Inventory tools')) ?>">
+        <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/monitor/index')) ?>">
+            <?= $escaper->escapeHtml(__('All watches')) ?>
+        </a>
+        <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/incident/index')) ?>">
+            <?= $escaper->escapeHtml(__('Review incidents')) ?>
+        </a>
+    </nav>
+    <section class="kramkit-inventory-monitor__panel">
+        <h2><?= $escaper->escapeHtml(__('Find changes across watches')) ?></h2>
+        <p><?= $escaper->escapeHtml(__(
+            'Use exact codes. Leave a field blank to include all values. Times are in UTC.'
+        )) ?></p>
+        <form method="post" action="<?= $escaper->escapeUrl($action) ?>" class="kramkit-inventory-monitor__fields">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+            <?php foreach ($fields as $key => $label): ?>
+                <label>
+                    <span><?= $escaper->escapeHtml($label) ?></span>
+                    <input class="admin__control-text" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($filters[$key]) ?>" type="text">
+                </label>
+            <?php endforeach; ?>
+            <label>
+                <span><?= $escaper->escapeHtml(__('Time range')) ?></span>
+                <select class="admin__control-select" name="days">
+                    <?php foreach ($ranges as $days => $label): ?>
+                        <option value="<?= (int)$days ?>" <?= $filters['days'] === (string)$days ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Filter changes')) ?></button>
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($action) ?>">
+                <?= $escaper->escapeHtml(__('Reset')) ?>
+            </a>
+        </form>
+    </section>
+    <section class="kramkit-inventory-monitor__panel">
+        <dl class="kramkit-inventory-monitor__summary">
+            <?php foreach ([
+                'observations' => __('Observed changes'), 'sources' => __('Distinct sources'),
+                'skus' => __('Distinct SKUs'), 'watches' => __('Watches with changes'),
+            ] as $field => $label): ?>
+                <div>
+                    <dt><?= $escaper->escapeHtml($label) ?></dt>
+                    <dd><?= (int)$summary[$field] ?></dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+        <p><?= $escaper->escapeHtml(__(
+            'For the selected SKU and website, %1 watches have comparable readings, %2 have a baseline, '
+            . '%3 have limited coverage and %4 have no current sample.',
+            $coverage['tracking'],
+            $coverage['baseline'],
+            $coverage['limited'],
+            $coverage['unavailable']
+        )) ?></p>
+        <?php if ($coverage['stale']): ?>
+            <p class="kramkit-inventory-monitor__warning">
+                <?= $escaper->escapeHtml(__(
+                    '%1 source samples are older than %2 minutes. Recheck before acting.',
+                    $coverage['stale'],
+                    $coverage['max_age_minutes']
+                )) ?>
+            </p>
+        <?php endif; ?>
+    </section>
+    <?php $block->getChildBlock('history')->setData('changes', $report['changes']); ?>
+    <?= $block->getChildHtml('history') ?>
+    <?php if ($report['pages'] > 1): ?>
+        <form class="kramkit-inventory-monitor__pagination" method="post" action="<?= $escaper->escapeUrl($action) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+            <?php foreach ($filters as $key => $value): ?>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                       value="<?= $escaper->escapeHtmlAttr($value) ?>">
+            <?php endforeach; ?>
+            <?php if ($report['page'] > 1): ?>
+                <button type="submit" name="page" value="<?= (int)$report['page'] - 1 ?>">
+                    <?= $escaper->escapeHtml(__('Previous')) ?>
+                </button>
+            <?php endif; ?>
+            <?= $escaper->escapeHtml(__('Page %1 of %2', $report['page'], $report['pages'])) ?>
+            <?php if ($report['page'] < $report['pages']): ?>
+                <button type="submit" name="page" value="<?= (int)$report['page'] + 1 ?>">
+                    <?= $escaper->escapeHtml(__('Next')) ?>
+                </button>
+            <?php endif; ?>
+        </form>
+    <?php endif; ?>
+</div>

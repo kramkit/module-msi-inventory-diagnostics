@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="cataloginventory">
+            <group id="kramkit_msi_monitor" translate="label" type="text" sortOrder="980" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>MSI Inventory Diagnostics</label>
+                <field id="max_load" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Defer Scheduled Checks at Host Load</label>
+                    <validate>validate-digits validate-digits-range digits-range-0-99999</validate>
+                    <comment>Enter a whole number from 1 to 99999 for the one-minute load average on the cron host. Scheduled checks wait when load reaches this value or cannot be read. Leave blank or enter 0 to turn off this limit. This setting does not enable monitoring.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

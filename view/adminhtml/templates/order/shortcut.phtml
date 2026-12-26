@@ -1,0 +1,22 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Order\Shortcut $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$request = $block->getTraceRequest();
+?>
+<?php if ($request !== null): ?>
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Inventory reservations')) ?></span>
+        </div>
+        <form method="post"
+              action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/order/index', ['_current' => false])) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <input type="hidden" name="increment_id" value="<?= $escaper->escapeHtmlAttr($request['increment_id']) ?>">
+            <input type="hidden" name="store_id" value="<?= (int)$request['store_id'] ?>">
+            <button class="action-secondary" type="submit">
+                <?= $escaper->escapeHtml(__('Trace reservations and shipments')) ?>
+            </button>
+        </form>
+    </section>
+<?php endif; ?>

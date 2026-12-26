@@ -1,0 +1,166 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Comparison\Report $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$report = $block->getData('report');
+$columns = ['before' => __('Before'), 'after' => __('Now')];
+$formKey = $block->getFormKey();
+$url = $block->getUrl('msidiagnostics/comparison/index', ['_current' => false]);
+$diagnoseUrl = $block->getUrl('msidiagnostics/report/index', ['_current' => false]);
+?>
+<div class="kramkit-compare">
+    <?php if ($error = $block->getData('error')): ?>
+        <div class="message message-error error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+    <p><?= $escaper->escapeHtml(__(
+        'Check the same purchase requests before and after a stock import or configuration change.'
+    )) ?></p>
+    <div class="kramkit-compare__steps">
+        <form method="post" action="<?= $escaper->escapeUrl($url) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+            <input type="hidden" name="operation" value="capture">
+            <h2><label for="inventory-requests"><?= $escaper->escapeHtml(__('1. Save a baseline')) ?></label></h2>
+            <p id="inventory-requests-help">
+                <?= $escaper->escapeHtml(__(
+                    'Enter up to 50 CSV rows with this header. Store view and group are optional. Group 0 means guests.'
+                )) ?>
+                <code>sku,website,qty,store,group</code>
+            </p>
+            <textarea id="inventory-requests" name="requests" rows="4" class="admin__control-textarea" required
+                      spellcheck="false" autocomplete="off" aria-describedby="inventory-requests-help"
+                      placeholder="sku,website,qty,store,group&#10;TRAIL-42,base,2,,0"></textarea>
+            <button type="submit" class="action-secondary">
+                <?= $escaper->escapeHtml(__('Download snapshot')) ?>
+            </button>
+        </form>
+        <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($url) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+            <input type="hidden" name="operation" value="compare">
+            <h2><label for="inventory-snapshot"><?= $escaper->escapeHtml(__('2. Compare now')) ?></label></h2>
+            <p id="inventory-snapshot-help">
+                <?= $escaper->escapeHtml(__(
+                    'Select the snapshot JSON from this store after the import has finished. Limit 2 MiB and 50 rows.'
+                )) ?>
+            </p>
+            <input id="inventory-snapshot" type="file" name="snapshot" accept=".json,application/json" required
+                   aria-describedby="inventory-snapshot-help">
+            <button type="submit" class="action-primary">
+                <?= $escaper->escapeHtml(__('Compare with live inventory')) ?>
+            </button>
+        </form>
+    </div>
+    <p class="kramkit-compare__note"><?= $escaper->escapeHtml(__(
+        'Snapshots contain SKUs, source codes and quantities. Keep them private. The module does not store these files.'
+    )) ?></p>
+    <?php if ($report !== null): ?>
+        <section aria-labelledby="inventory-result">
+            <h2 id="inventory-result"><?= $escaper->escapeHtml(__('Changes by request')) ?></h2>
+            <p><?= $escaper->escapeHtml(__(
+                'Snapshot %1 · Checked %2',
+                $report['captured_at'],
+                $report['checked_at']
+            )) ?></p>
+            <nav class="kramkit-compare__counts" aria-label="<?= $escaper->escapeHtmlAttr(__('Comparison totals')) ?>">
+                <?php foreach ($report['totals'] as $key => $count): ?>
+                    <a data-verdict="<?= $escaper->escapeHtmlAttr($key) ?>"
+                       <?php if ($count > 0): ?>href="#comparison-<?= $escaper->escapeHtmlAttr($key) ?>"<?php endif; ?>>
+                        <strong><?= $escaper->escapeHtml((string)$count) ?></strong>
+                        <?= $escaper->escapeHtml($block->label($key)) ?>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+            <p><?= $escaper->escapeHtml(__(
+                'Worse means moving from Pass to Review or Blocked, or from Review to Blocked.'
+            )) ?></p>
+            <?php $watchRequests = $block->watchRequests(); ?>
+            <?php if ($watchRequests !== ''): ?>
+                <?php $watchUrl = $block->getUrl('msidiagnostics/watchlist/index', ['_current' => false]); ?>
+                <form method="post" class="kramkit-compare__watch" action="<?= $escaper->escapeUrl($watchUrl) ?>">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                    <input type="hidden" name="operation" value="preview">
+                    <input type="hidden" name="requests" value="<?= $escaper->escapeHtmlAttr($watchRequests) ?>">
+                    <button type="submit" class="action-secondary">
+                        <?= $escaper->escapeHtml(__('Preview watches for worse decisions')) ?>
+                    </button>
+                    <span><?= $escaper->escapeHtml(__('Review the requests before saving them.')) ?></span>
+                </form>
+            <?php endif; ?>
+            <?php foreach ($block->groups() as $verdict => $items): ?>
+                <details id="comparison-<?= $escaper->escapeHtmlAttr($verdict) ?>"
+                         class="kramkit-compare__group" <?= $verdict === 'unchanged' ? '' : 'open' ?>>
+                    <summary>
+                        <?= $escaper->escapeHtml(__('%1 (%2)', $block->label($verdict), count($items))) ?>
+                    </summary>
+                    <?php foreach ($items as $row): ?>
+                        <article>
+                            <header>
+                                <div>
+                                    <h3><?= $escaper->escapeHtml(__('%1 × %2', $row['qty'], $row['sku'])) ?></h3>
+                                    <p><?= $escaper->escapeHtml(__(
+                                        'Website %1 · Store %2 · Group %3',
+                                        $row['website'],
+                                        $row['store'] !== '' ? $row['store'] : __('Website default'),
+                                        $row['group'] !== '' ? $row['group'] : __('Default context')
+                                    )) ?></p>
+                                    <strong><?= $escaper->escapeHtml(__(
+                                        '%1 → %2',
+                                        $block->label($row['before']),
+                                        $block->label($row['after'])
+                                    )) ?></strong>
+                                </div>
+                                <form method="post" action="<?= $escaper->escapeUrl($diagnoseUrl) ?>">
+                                    <input type="hidden" name="form_key"
+                                           value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                    <?php foreach (['sku', 'website', 'qty', 'store', 'group'] as $field): ?>
+                                        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field) ?>"
+                                               value="<?= $escaper->escapeHtmlAttr($row[$field]) ?>">
+                                    <?php endforeach; ?>
+                                    <button type="submit" class="action-secondary">
+                                        <?= $escaper->escapeHtml(__('Diagnose request')) ?>
+                                    </button>
+                                </form>
+                            </header>
+                            <?php if ($row['error']): ?>
+                                <p class="message message-warning">
+                                    <?= $escaper->escapeHtml($block->label($row['error'])) ?>
+                                </p>
+                            <?php endif; ?>
+                            <?php if ($row['changes']): ?>
+                                <table class="data-grid kramkit-msi-responsive">
+                                    <thead>
+                                        <tr>
+                                            <?php foreach ([__('Evidence'), __('Before'), __('Now')] as $heading): ?>
+                                                <th class="data-grid-th" scope="col">
+                                                    <?= $escaper->escapeHtml($heading) ?>
+                                                </th>
+                                            <?php endforeach; ?>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    <?php foreach ($row['changes'] as $change): ?>
+                                        <tr>
+                                            <th scope="row">
+                                                <?= $escaper->escapeHtml($block->label($change['field'])) ?>
+                                                <?php if ($change['source'] !== null): ?>
+                                                    <code><?= $escaper->escapeHtml($change['source']) ?></code>
+                                                <?php endif; ?>
+                                            </th>
+                                            <?php foreach ($columns as $k => $v): ?>
+                                                <td data-label="<?= $escaper->escapeHtmlAttr($v) ?>">
+                                                    <?= $escaper->escapeHtml($block->display(
+                                                        $change['field'],
+                                                        $change[$k]
+                                                    )) ?>
+                                                </td>
+                                            <?php endforeach; ?>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            <?php endif; ?>
+                        </article>
+                    <?php endforeach; ?>
+                </details>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+</div>

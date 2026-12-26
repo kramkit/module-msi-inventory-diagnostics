@@ -1,0 +1,171 @@
+<?php
+
+use KramKit\MsiInventoryDiagnostics\Model\Demand\Report;
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Demand\Dashboard $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$report = $block->getData('report');
+$items = $report['items'] ?? [];
+$days = (string)($report['days'] ?? Report::DEFAULT_DAYS);
+$limit = (string)($report['limit'] ?? Report::DEFAULT_LIMIT);
+$error = $block->getData('error');
+$websites = $block->getWebsiteOptions();
+$demandUrl = $block->getUrl('msidiagnostics/demand/index', ['_current' => false]);
+$watchlistUrl = $block->getUrl('msidiagnostics/watchlist/index', ['_current' => false]);
+?>
+<div class="kramkit-msi-demand">
+    <p><?= $escaper->escapeHtml(__('Use recent Magento orders to prioritize watches for simple products.')) ?></p>
+    <?php if ($error): ?>
+        <div class="message message-error error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+    <form method="get" action="<?= $escaper->escapeUrl($demandUrl) ?>" class="kramkit-msi-demand__filters">
+        <label for="msi-demand-website">
+            <span><?= $escaper->escapeHtml(__('Website')) ?></span>
+            <select id="msi-demand-website" class="admin__control-select" name="website" required>
+                <option value=""><?= $escaper->escapeHtml(__('Select a website')) ?></option>
+                <?php foreach ($websites as $code => $name): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr((string)$code) ?>"
+                        <?= (string)$code === ($report['website'] ?? null) ? ' selected' : '' ?>>
+                        <?= $escaper->escapeHtml(__('%1 (%2)', $name, $code)) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label for="msi-demand-days">
+            <span><?= $escaper->escapeHtml(__('Days')) ?></span>
+            <input id="msi-demand-days" class="admin__control-text" name="days" type="number" min="1"
+                   max="<?= $escaper->escapeHtmlAttr((string)Report::MAX_DAYS) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($days) ?>" required>
+        </label>
+        <label for="msi-demand-limit">
+            <span><?= $escaper->escapeHtml(__('Result limit')) ?></span>
+            <input id="msi-demand-limit" class="admin__control-text" name="limit" type="number" min="1"
+                   max="<?= $escaper->escapeHtmlAttr((string)Report::MAX_LIMIT) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($limit) ?>" required>
+        </label>
+        <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Run report')) ?></button>
+    </form>
+
+    <?php if (is_array($report)): ?>
+        <?php $missing = count($items) - count(array_filter(array_column($items, 'watched'))); ?>
+        <section aria-labelledby="msi-demand-results">
+            <h2 id="msi-demand-results"><?= $escaper->escapeHtml(__('Recent demand')) ?></h2>
+            <p><?= $escaper->escapeHtml(__(
+                '%1 to %2 UTC · %3 SKUs shown · %4 guest watches missing',
+                $report['from_utc'],
+                $report['to_utc'],
+                count($items),
+                $missing
+            )) ?></p>
+            <?php if ($items === []): ?>
+                <p><?= $escaper->escapeHtml(__('No eligible simple products had orders in this period.')) ?></p>
+            <?php else: ?>
+                <?php
+                $columns = [
+                    'sku' => __('SKU'),
+                    'select' => __('Select'),
+                    'order_count' => __('Distinct orders'),
+                    'ordered_qty' => __('Ordered units'),
+                    'latest_order_at_utc' => __('Latest order (UTC)'),
+                    'watch' => __('Guest watch'),
+                ];
+                if (!$missing) {
+                    unset($columns['select']);
+                }
+                ?>
+                <form method="post" action="<?= $escaper->escapeUrl($watchlistUrl) ?>"
+                      data-mage-init='{"KramKit_MsiInventoryDiagnostics/js/demand-selection":{}}'>
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <input type="hidden" name="operation" value="preview">
+                    <input type="hidden" name="requests" value="" data-demand-requests>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Recommendations use quantity 1, the website default store view and customer group 0 (guests).'
+                    )) ?></p>
+                    <?php if ($missing > 1): ?>
+                        <label class="kramkit-msi-demand__select-all">
+                            <input type="checkbox" data-demand-select-all>
+                            <span><?= $escaper->escapeHtml(__('Select all missing guest watches')) ?></span>
+                        </label>
+                    <?php endif; ?>
+                    <div class="kramkit-msi-demand__table">
+                        <table class="data-grid kramkit-msi-responsive" role="table"
+                               aria-labelledby="msi-demand-results">
+                            <thead role="rowgroup">
+                            <tr role="row">
+                                <?php foreach ($columns as $heading): ?>
+                                    <th role="columnheader" scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                                <?php endforeach; ?>
+                            </tr>
+                            </thead>
+                            <tbody role="rowgroup">
+                            <?php foreach ($items as $item): ?>
+                                <tr role="row">
+                                    <th scope="row" role="rowheader" class="kramkit-msi-demand__sku"
+                                        data-label="<?= $escaper->escapeHtmlAttr($columns['sku']) ?>">
+                                        <?= $escaper->escapeHtml($item['sku']) ?>
+                                    </th>
+                                    <?php if ($missing): ?>
+                                        <?php if ($item['watched']): ?>
+                                            <td role="cell" class="kramkit-msi-demand__unselectable"></td>
+                                        <?php else: ?>
+                                            <?php
+                                            $selectionLabel = __('Select %1 for watchlist preview', $item['sku']);
+                                            $previewRow = $block->getPreviewRow($item['sku'], $report['website']);
+                                            ?>
+                                            <td role="cell"
+                                                data-label="<?= $escaper->escapeHtmlAttr($columns['select']) ?>">
+                                                <input type="checkbox" data-demand-item
+                                                       aria-label="<?= $escaper->escapeHtmlAttr($selectionLabel) ?>"
+                                                       value="<?= $escaper->escapeHtmlAttr($previewRow) ?>">
+                                            </td>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                    <?php foreach (['order_count', 'ordered_qty', 'latest_order_at_utc'] as $field): ?>
+                                        <td role="cell" data-label="<?= $escaper->escapeHtmlAttr($columns[$field]) ?>">
+                                            <?= $escaper->escapeHtml((string)$item[$field]) ?>
+                                        </td>
+                                    <?php endforeach; ?>
+                                    <td role="cell" data-label="<?= $escaper->escapeHtmlAttr($columns['watch']) ?>">
+                                        <?= $escaper->escapeHtml($block->getGuestWatchLabel($item['watch_origin'])) ?>
+                                        <?php if ($item['default_context_watch_origin'] === 'automatic'): ?>
+                                            <small>
+                                                <?= $escaper->escapeHtml(__('Automatic default-context watch')) ?>
+                                            </small>
+                                        <?php elseif ($item['default_context_watch_origin'] === 'manual'): ?>
+                                            <small>
+                                                <?= $escaper->escapeHtml(__('Manual default-context watch')) ?>
+                                            </small>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <?php if ($missing): ?>
+                        <button type="submit" class="action-primary" data-demand-preview disabled>
+                            <?= $escaper->escapeHtml(__('Preview selected watches')) ?>
+                        </button>
+                        <noscript>
+                            <p><?= $escaper->escapeHtml(__('Enable JavaScript to preview selected watches.')) ?></p>
+                        </noscript>
+                    <?php endif; ?>
+                </form>
+            <?php endif; ?>
+            <details class="kramkit-msi-demand__details">
+                <summary><?= $escaper->escapeHtml(__('How demand is counted')) ?></summary>
+                <p><?= $escaper->escapeHtml(__(
+                    'Demand uses orders from the website’s current store views, including inactive views. '
+                    . 'Canceled orders are excluded. '
+                    . 'Each order counts once per SKU. Units exclude canceled quantities and include refunded units.'
+                )) ?></p>
+                <p><?= $escaper->escapeHtml(__(
+                    'Standalone simple products and selected configurable variants are eligible. '
+                    . 'Order lines need an exact match to the current product ID and SKU on this website. '
+                    . 'Renamed, missing and unassigned products and option-modified SKUs are excluded.'
+                )) ?></p>
+            </details>
+        </section>
+    <?php endif; ?>
+</div>

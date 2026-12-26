@@ -1,0 +1,53 @@
+<?php
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Product\Picker $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$components = $block->getComponents();
+if ($components === null || !in_array($components['type'], ['configurable', 'bundle', 'grouped'], true)) {
+    return;
+}
+?>
+<section class="kramkit-msi-diagnostics__website" aria-labelledby="msi-diagnostics-components">
+    <h3 id="msi-diagnostics-components"><?= $escaper->escapeHtml(__('Product components')) ?></h3>
+    <?php if ($components['items'] === []): ?>
+        <p><?= $escaper->escapeHtml(__('No linked components were found.')) ?></p>
+    <?php else: ?>
+        <form method="post"
+              action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/report/index', ['_current' => false])) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <?php foreach ($block->getReportInputs() as $name => $value): ?>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                       value="<?= $escaper->escapeHtmlAttr((string)$value) ?>">
+            <?php endforeach; ?>
+            <div class="kramkit-msi-diagnostics__fields">
+                <div class="admin__field _required">
+                    <label class="admin__field-label" for="msi-diagnostics-component-sku">
+                        <span><?= $escaper->escapeHtml(__('Component SKU')) ?></span>
+                    </label>
+                    <div class="admin__field-control">
+                        <select class="admin__control-select" id="msi-diagnostics-component-sku" name="sku" required>
+                            <option value=""><?= $escaper->escapeHtml(__('Choose a component')) ?></option>
+                            <?php foreach ($components['items'] as $item): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($item['sku']) ?>">
+                                    <?= $escaper->escapeHtml($block->getItemLabel($item)) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+                <button class="action-secondary" type="submit">
+                    <span><?= $escaper->escapeHtml(__('Diagnose component')) ?></span>
+                </button>
+            </div>
+        </form>
+    <?php endif; ?>
+    <?php if ($components['truncated']): ?>
+        <p class="kramkit-msi-diagnostics__note">
+            <?= $escaper->escapeHtml(__(
+                'Showing the first %1 linked selections. Enter a SKU in the report form to diagnose another component.',
+                \KramKit\MsiInventoryDiagnostics\Model\Product\Components::MAX_ITEMS
+            )) ?>
+        </p>
+    <?php endif; ?>
+</section>

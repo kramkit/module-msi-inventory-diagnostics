@@ -1,0 +1,559 @@
+<?php
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Monitor\Dashboard $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$dashboard = $block->getData('dashboard');
+if (!is_array($dashboard)): ?>
+    <div class="message message-error error" role="alert">
+        <?= $escaper->escapeHtml($block->getData('error')) ?>
+    </div>
+    <?php return;
+endif;
+$states = $block->getStateOptions();
+$filter = (string) $block->getData('filter');
+$page = $dashboard['page'];
+$freshness = $dashboard['freshness'];
+$watchId = $dashboard['watch_id'] ?? null;
+$profile = $dashboard['profile'] ?? 'quiet';
+$scheduled = $dashboard['last_scheduled'] ?? null;
+$dashboardUrl = $block->getDashboardUrl($filter, $page, $watchId);
+$websites = $block->getWebsiteOptions();
+$formKey = $block->getFormKey();
+$reportUrl = $block->canDiagnose() ? $block->getUrl('msidiagnostics/report/index', ['_current' => false]) : null;
+?>
+<div class="kramkit-inventory-monitor">
+    <nav class="kramkit-inventory-monitor__actions" aria-label="<?= $escaper->escapeHtmlAttr(__('Inventory tools')) ?>">
+        <?php if ($watchId !== null): ?>
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getDashboardUrl()) ?>">
+                <?= $escaper->escapeHtml(__('All watches')) ?>
+            </a>
+        <?php endif; ?>
+        <?php foreach ($block->getWorkspaceLinks() as $link): ?>
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($link['url']) ?>">
+                <?= $escaper->escapeHtml($link['label']) ?>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+    <?php if ($watchId === null): ?>
+    <section class="kramkit-inventory-monitor__panel" aria-labelledby="inventory-monitor-overview">
+        <h2 id="inventory-monitor-overview"><?= $escaper->escapeHtml(__('Monitoring overview')) ?></h2>
+        <dl class="kramkit-inventory-monitor__summary">
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Scheduled checks')) ?></dt>
+                <dd><?= $escaper->escapeHtml($dashboard['enabled'] ? __('Enabled') : __('Paused')) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Tracked entries')) ?></dt>
+                <dd><?= $escaper->escapeHtml((string) $dashboard['tracked']) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Unacknowledged incidents')) ?></dt>
+                <dd><?= $escaper->escapeHtml((string) $dashboard['open']) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Last manual or scheduled batch (UTC)')) ?></dt>
+                <dd><?= $escaper->escapeHtml($dashboard['last_run'] ?? __('Unknown')) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Checked within %1 minutes', $freshness['max_age_minutes'])) ?></dt>
+                <dd><?= $escaper->escapeHtml(__('%1 of %2', $freshness['fresh'], $dashboard['tracked'])) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Stale checks')) ?></dt>
+                <dd><?= $escaper->escapeHtml((string) $freshness['stale']) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Never checked')) ?></dt>
+                <dd><?= $escaper->escapeHtml((string) $freshness['never_checked']) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Oldest check (UTC)')) ?></dt>
+                <dd>
+                    <?= $escaper->escapeHtml($freshness['oldest_checked_at'] ?? __('Unavailable')) ?>
+                    <?php if ($freshness['oldest_age_seconds'] !== null): ?>
+                        <span class="kramkit-inventory-monitor__secondary">
+                            <?= $escaper->escapeHtml(__(
+                                '%1 minutes ago',
+                                intdiv($freshness['oldest_age_seconds'], 60)
+                            )) ?>
+                        </span>
+                    <?php endif; ?>
+                </dd>
+            </div>
+            <?php if ($dashboard['catalog'] !== ''): ?>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Completed catalog scans')) ?></dt>
+                    <dd><?= $escaper->escapeHtml((string) $dashboard['cycles']) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Catalog scan cursor')) ?></dt>
+                    <dd><?= $escaper->escapeHtml((string) $dashboard['cursor']) ?></dd>
+                </div>
+            <?php endif; ?>
+        </dl>
+        <?php if ($freshness['stale'] || $freshness['never_checked']): ?>
+            <p class="kramkit-inventory-monitor__warning">
+                <strong><?= $escaper->escapeHtml(__('Some watches need a fresh check.')) ?></strong>
+                <?= $escaper->escapeHtml($dashboard['enabled']
+                    ? __('Run a batch now. If the coverage gap persists, check Magento cron.')
+                    : __('Run a batch now or enable scheduled checks to resume automatic coverage.')) ?>
+            </p>
+        <?php endif; ?>
+        <?php if (isset($dashboard['schedule'])): ?>
+            <?php $schedule = $dashboard['schedule']; ?>
+            <details class="kramkit-inventory-monitor__cron"
+                     <?= !in_array($schedule['status'], ['ok', 'paused'], true) ? 'open' : '' ?>>
+                <summary><?= $escaper->escapeHtml(__('Schedule evidence')) ?></summary>
+                <p><?= $escaper->escapeHtml($schedule['cron']['evidence']) ?></p>
+                <p><?= $escaper->escapeHtml($schedule['action']) ?></p>
+                <p><?= $escaper->escapeHtml(__(
+                    'A successful cron job can skip a batch while checks are paused or another worker is busy.'
+                )) ?></p>
+            </details>
+        <?php endif; ?>
+        <form method="post" action="<?= $escaper->escapeUrl($dashboardUrl) ?>"
+              class="kramkit-inventory-monitor__fields">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+            <input type="hidden" name="monitor_action" value="workload">
+            <label for="inventory-workload-profile">
+                <span><?= $escaper->escapeHtml(__('Workload profile')) ?></span>
+                <select id="inventory-workload-profile" name="profile" class="admin__control-select"
+                        aria-describedby="inventory-workload-help" required>
+                    <?php foreach ($block->getProfileLabels() as $code => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                            <?php if ($code === $profile): ?> selected<?php endif; ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="submit" class="action-secondary">
+                <span><?= $escaper->escapeHtml(__('Save workload')) ?></span>
+            </button>
+        </form>
+        <?php $workloads = $block->getProfileOptions(); ?>
+        <p><strong><?= $escaper->escapeHtml($workloads[$profile] ?? $workloads['quiet']) ?></strong></p>
+        <details>
+            <summary><?= $escaper->escapeHtml(__('Compare workload limits')) ?></summary>
+            <ul>
+                <?php foreach ($workloads as $label): ?>
+                    <li><?= $escaper->escapeHtml($label) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </details>
+        <p id="inventory-workload-help"><?= $escaper->escapeHtml(__(
+            'Caps apply to manual and scheduled batches. Discovery also respects the configured catalog limit. '
+            . 'Wait 10 seconds after a batch before starting another manual batch. '
+            . 'Time is checked between items. One slow item can exceed the budget. '
+            . 'Three consecutive failed probes stop the batch. Saving a profile does not run checks. '
+            . 'Scheduled work also stops after three consecutive items taking at least 100 ms each. '
+            . 'Set a host load limit in Stores > Configuration > Catalog > Inventory > MSI Inventory Diagnostics.'
+        )) ?></p>
+        <?php if (!empty($dashboard['capacity']['minimum_passes'])): ?>
+            <?php $capacity = $dashboard['capacity']; ?>
+            <p><?= $escaper->escapeHtml(__(
+                'At full capacity, checking every watch takes %1 batches per rotation, at least %2 minutes. '
+                . 'Slow checks and catalog discovery can extend this time.',
+                $capacity['minimum_passes'],
+                $capacity['minimum_rotation_minutes']
+            )) ?></p>
+            <?php if (!$capacity['within_age_limit']): ?>
+                <p class="message message-warning"><?= $escaper->escapeHtml(__(
+                    'The watch cap cannot meet this age target. Reduce the watch list or review the target.'
+                )) ?></p>
+            <?php endif; ?>
+        <?php endif; ?>
+        <h3><?= $escaper->escapeHtml(__('Last scheduled activity')) ?></h3>
+        <?php if ($scheduled === null): ?>
+            <p><?= $escaper->escapeHtml(__(
+                'No scheduled batch recorded. Manual runs do not update this activity.'
+            )) ?></p>
+        <?php else: ?>
+            <?php $stop = $block->getScheduledStop($scheduled['stop']); ?>
+            <p><?= $escaper->escapeHtml(__(
+                '%1 UTC · Profile %2 · %3 ms elapsed · %4 checked · %5 visited · %6 failed',
+                $scheduled['at'],
+                $scheduled['profile'],
+                $scheduled['elapsed_ms'],
+                $scheduled['checked'],
+                $scheduled['discovered'],
+                $scheduled['failed']
+            )) ?></p>
+            <p><strong><?= $escaper->escapeHtml($stop['label']) ?></strong>
+                <?= $escaper->escapeHtml($stop['action']) ?></p>
+            <?php if (!empty($scheduled['history_skipped'])): ?>
+                <?php $review = $block->getDashboardUrl('', 1, $scheduled['history_watch_id']); ?>
+                <p class="message message-warning">
+                    <?= $escaper->escapeHtml(__(
+                        'Unreadable watch histories skipped: %1',
+                        $scheduled['history_skipped']
+                    )) ?>
+                    <a href="<?= $escaper->escapeUrl($review) ?>">
+                        <?= $escaper->escapeHtml(__('Review watch #%1', $scheduled['history_watch_id'])) ?>
+                    </a>
+                </p>
+            <?php endif; ?>
+        <?php endif; ?>
+        <p><?= $escaper->escapeHtml(__('When enabled, Magento cron schedules checks every five minutes.')) ?></p>
+        <form method="post" action="<?= $escaper->escapeUrl($dashboardUrl) ?>"
+              class="kramkit-inventory-monitor__actions">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+            <button type="submit" class="action-primary" name="monitor_action" value="run">
+                <span><?= $escaper->escapeHtml(__('Run batch')) ?></span>
+            </button>
+            <button type="submit" class="action-secondary" name="monitor_action"
+                    value="<?= $dashboard['enabled'] ? 'pause' : 'resume' ?>">
+                <?php $toggle = $dashboard['enabled'] ? __('Pause scheduled checks') : __('Enable scheduled checks'); ?>
+                <span><?= $escaper->escapeHtml($toggle) ?></span>
+            </button>
+        </form>
+    </section>
+
+    <section class="kramkit-inventory-monitor__panel" aria-labelledby="inventory-monitor-setup">
+        <h2 id="inventory-monitor-setup"><?= $escaper->escapeHtml(__('What to monitor')) ?></h2>
+        <div class="kramkit-inventory-monitor__setup">
+            <form method="post" action="<?= $escaper->escapeUrl($dashboardUrl) ?>">
+                <h3><?= $escaper->escapeHtml(__('Watch a product')) ?></h3>
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                <input type="hidden" name="monitor_action" value="watch">
+                <div class="kramkit-inventory-monitor__fields">
+                    <label for="inventory-watch-sku">
+                        <span><?= $escaper->escapeHtml(__('Product SKU')) ?></span>
+                        <input type="text" name="sku" id="inventory-watch-sku" class="admin__control-text"
+                               autocomplete="off" spellcheck="false" required>
+                    </label>
+                    <label for="inventory-watch-website">
+                        <span><?= $escaper->escapeHtml(__('Website')) ?></span>
+                        <select id="inventory-watch-website" name="website" class="admin__control-select" required>
+                            <option value=""><?= $escaper->escapeHtml(__('Select a website')) ?></option>
+                            <?php foreach ($websites as $code => $name): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($code) ?>">
+                                    <?= $escaper->escapeHtml(__('%1 (%2)', $name, $code)) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label for="inventory-watch-store">
+                        <span><?= $escaper->escapeHtml(__('Store view')) ?></span>
+                        <select id="inventory-watch-store" name="store" class="admin__control-select">
+                            <option value=""><?= $escaper->escapeHtml(__('Website default')) ?></option>
+                            <?php foreach ($block->getScopeOptions()->storeOptions() as $code => $label): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($code) ?>">
+                                    <?= $escaper->escapeHtml($label) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label for="inventory-watch-group">
+                        <span><?= $escaper->escapeHtml(__('Customer group')) ?></span>
+                        <select id="inventory-watch-group" name="group" class="admin__control-select">
+                            <option value=""><?= $escaper->escapeHtml(__('Default context')) ?></option>
+                            <?php foreach ($block->getScopeOptions()->groupOptions() as $id => $label): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($id) ?>">
+                                    <?= $escaper->escapeHtml($label) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label for="inventory-watch-qty">
+                        <span><?= $escaper->escapeHtml(__('Requested quantity')) ?></span>
+                        <input type="text" name="qty" id="inventory-watch-qty" class="admin__control-text"
+                               value="1" inputmode="decimal" maxlength="32" required>
+                    </label>
+                    <button type="submit" class="action-secondary">
+                        <span><?= $escaper->escapeHtml(__('Add watch')) ?></span>
+                    </button>
+                </div>
+            </form>
+            <form method="post" action="<?= $escaper->escapeUrl($dashboardUrl) ?>">
+                <h3><?= $escaper->escapeHtml(__('Scan a website catalog')) ?></h3>
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                <input type="hidden" name="monitor_action" value="catalog">
+                <div class="kramkit-inventory-monitor__fields">
+                    <label for="inventory-catalog-website">
+                        <span><?= $escaper->escapeHtml(__('Catalog scan website')) ?></span>
+                        <select id="inventory-catalog-website" name="website" class="admin__control-select">
+                            <option value=""><?= $escaper->escapeHtml(__('Disabled')) ?></option>
+                            <?php if ($dashboard['catalog'] !== '' && !isset($websites[$dashboard['catalog']])): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($dashboard['catalog']) ?>" selected>
+                                    <?= $escaper->escapeHtml(__('%1 (unavailable)', $dashboard['catalog'])) ?>
+                                </option>
+                            <?php endif; ?>
+                            <?php foreach ($websites as $code => $name): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                                    <?php if ($code === $dashboard['catalog']): ?> selected<?php endif; ?>>
+                                    <?= $escaper->escapeHtml(__('%1 (%2)', $name, $code)) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label for="inventory-catalog-limit">
+                        <span><?= $escaper->escapeHtml(__('Configured catalog limit (1–500)')) ?></span>
+                        <input id="inventory-catalog-limit" name="catalog_limit" type="number"
+                               class="admin__control-text" min="1" max="500" required
+                               value="<?= $escaper->escapeHtmlAttr($dashboard['catalog_limit']) ?>">
+                    </label>
+                    <button type="submit" class="action-secondary">
+                        <span><?= $escaper->escapeHtml(__('Save catalog scan')) ?></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <?php endif; ?>
+    <section aria-labelledby="inventory-monitor-entries">
+        <?php if ($watchId !== null): ?>
+            <h2 id="inventory-monitor-entries"><?= $escaper->escapeHtml(__('Watch #%1', $watchId)) ?></h2>
+        <?php else: ?>
+        <h2 id="inventory-monitor-entries"><?= $escaper->escapeHtml(__('Monitoring entries')) ?></h2>
+        <p><?= $escaper->escapeHtml(__('An incident opens after two checks confirm the same findings.')) ?></p>
+        <form action="<?= $escaper->escapeUrl($block->getDashboardUrl()) ?>" method="get"
+              class="kramkit-inventory-monitor__fields">
+            <label for="inventory-monitor-filter">
+                <span><?= $escaper->escapeHtml(__('State')) ?></span>
+                <select id="inventory-monitor-filter" name="filter" class="admin__control-select">
+                    <option value=""><?= $escaper->escapeHtml(__('All states')) ?></option>
+                    <?php foreach ($states as $key => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($key) ?>"
+                            <?php if ($filter === $key): ?> selected<?php endif; ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="submit" class="action-secondary">
+                <span><?= $escaper->escapeHtml(__('Apply filter')) ?></span>
+            </button>
+        </form>
+        <?php endif; ?>
+        <?php if (!$dashboard['items']): ?>
+            <p class="kramkit-inventory-monitor__empty">
+                <?= $escaper->escapeHtml($watchId === null
+                    ? __('No entries match this view.') : __('This watch no longer exists.')) ?>
+            </p>
+        <?php else: ?>
+            <div class="kramkit-inventory-monitor__scroll" role="region"
+                 aria-labelledby="inventory-monitor-entries" tabindex="0">
+                <table class="data-grid kramkit-msi-responsive">
+                    <thead>
+                    <tr>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Product SKU')) ?></th>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Website')) ?></th>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('State')) ?></th>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Evidence')) ?></th>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Actions')) ?></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($dashboard['items'] as $item): ?>
+                        <tr>
+                            <th scope="row">
+                                <?php if ($watchId === null): ?>
+                                    <?php $entryUrl = $block->getDashboardUrl('', 1, $item['id']); ?>
+                                    <a href="<?= $escaper->escapeUrl($entryUrl) ?>">
+                                        <?= $escaper->escapeHtml($item['sku']) ?>
+                                    </a>
+                                <?php else: ?>
+                                    <?= $escaper->escapeHtml($item['sku']) ?>
+                                <?php endif; ?>
+                                <span class="kramkit-inventory-monitor__secondary">
+                                    <?= $escaper->escapeHtml($item['auto'] ? __('Catalog scan') : __('Manual watch')) ?>
+                                </span>
+                            </th>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('Website')) ?>">
+                                <?= $escaper->escapeHtml($websites[$item['website']] ?? $item['website']) ?>
+                                <?php if (($item['store'] ?? '') !== ''): ?>
+                                    <span class="kramkit-inventory-monitor__secondary">
+                                        <?= $escaper->escapeHtml(__('Store %1', $item['store'])) ?>
+                                    </span>
+                                <?php endif; ?>
+                                <?php if (isset($item['customer_group_id'])): ?>
+                                    <span class="kramkit-inventory-monitor__secondary">
+                                        <?= $escaper->escapeHtml(__('Customer group %1', $item['customer_group_id'])) ?>
+                                    </span>
+                                <?php endif; ?>
+                            </td>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('Quantity')) ?>">
+                                <?= $escaper->escapeHtml($item['qty']) ?>
+                            </td>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('State')) ?>">
+                                <span class="kramkit-inventory-monitor__state"
+                                      data-state="<?= $escaper->escapeHtmlAttr($item['state']) ?>">
+                                    <?= $escaper->escapeHtml($states[$item['state']] ?? __('Unknown')) ?>
+                                </span>
+                            </td>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('Evidence')) ?>">
+                                <?php if ($item['freshness'] === 'stale'): ?>
+                                    <strong class="kramkit-inventory-monitor__stale">
+                                        <?= $escaper->escapeHtml(__('Stale check')) ?>
+                                    </strong>
+                                <?php endif; ?>
+                                <?php if (!empty($item['history_unavailable'])): ?>
+                                    <strong class="kramkit-inventory-monitor__stale">
+                                        <?= $escaper->escapeHtml(__('Unreadable history')) ?>
+                                    </strong>
+                                    <?= $escaper->escapeHtml(__(
+                                        'Restore a backup or recreate the watch. Removing it deletes its history.'
+                                    )) ?>
+                                <?php elseif ($item['last'] === null): ?>
+                                    <?= $escaper->escapeHtml($item['freshness'] === 'never_checked'
+                                        ? __('Never checked') : __('Observation unavailable')) ?>
+                                <?php else: ?>
+                                    <details <?= $watchId !== null ? 'open' : '' ?>>
+                                        <summary>
+                                            <?= $escaper->escapeHtml(__(
+                                                'Checked %1 UTC',
+                                                $item['checked_at'] ?? $item['last']['at']
+                                            )) ?>
+                                        </summary>
+                                        <?php if ($item['opened_at'] !== null): ?>
+                                            <p><?= $escaper->escapeHtml(__('Opened %1 UTC', $item['opened_at'])) ?></p>
+                                        <?php endif; ?>
+                                        <?php if ($item['before'] !== null): ?>
+                                            <p class="kramkit-inventory-monitor__previous">
+                                                <?= $escaper->escapeHtml(__(
+                                                    'Previous (%1 UTC)',
+                                                    $item['before']['at']
+                                                )) ?>
+                                            </p>
+                                        <?php endif; ?>
+                                        <table class="kramkit-inventory-monitor__evidence">
+                                            <thead>
+                                            <tr>
+                                                <th scope="col"><?= $escaper->escapeHtml(__('Signal')) ?></th>
+                                                <?php if ($item['before'] !== null): ?>
+                                                    <th scope="col">
+                                                        <?= $escaper->escapeHtml(__(
+                                                            'Previous (%1 UTC)',
+                                                            $item['before']['at']
+                                                        )) ?>
+                                                    </th>
+                                                <?php endif; ?>
+                                                <th scope="col"><?= $escaper->escapeHtml(__('Latest')) ?></th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            <?php foreach ($block->getEvidenceRows($item) as $row): ?>
+                                                <tr>
+                                                    <th scope="row"><?= $escaper->escapeHtml($row['label']) ?></th>
+                                                    <?php if ($item['before'] !== null): ?>
+                                                        <?php $previous = __('Previous'); ?>
+                                                        <td data-stage="<?= $escaper->escapeHtmlAttr($previous) ?>">
+                                                            <?= $escaper->escapeHtml($row['before']) ?>
+                                                        </td>
+                                                    <?php endif; ?>
+                                                    <td data-stage="<?= $escaper->escapeHtmlAttr(__('Latest')) ?>">
+                                                        <?= $escaper->escapeHtml($row['after']) ?>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                            </tbody>
+                                        </table>
+                                    </details>
+                                    <?php if ($item['timeline'] ?? []): ?>
+                                        <details class="kramkit-inventory-monitor__timeline"
+                                                 <?= $watchId !== null ? 'open' : '' ?>>
+                                            <summary><?= $escaper->escapeHtml(__('Incident history (UTC)')) ?></summary>
+                                            <ol>
+                                                <?php foreach (array_reverse($item['timeline']) as $event): ?>
+                                                    <li>
+                                                        <?= $escaper->escapeHtml($event['at']) ?>
+                                                        <strong>
+                                                            <?= $escaper->escapeHtml($states[$event['state']]) ?>
+                                                        </strong>
+                                                        <?= $escaper->escapeHtml(__(
+                                                            'Salable quantity %1',
+                                                            $block->formatValue($event['salable_qty'])
+                                                        )) ?>
+                                                        <?php $signals = $block->signalLabels($event['codes']); ?>
+                                                        <?= $escaper->escapeHtml($signals) ?>
+                                                    </li>
+                                                <?php endforeach; ?>
+                                            </ol>
+                                        </details>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            </td>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('Actions')) ?>">
+                                <div class="kramkit-inventory-monitor__actions">
+                                    <form method="post" action="<?= $escaper->escapeUrl($dashboardUrl) ?>"
+                                          class="kramkit-inventory-monitor__actions">
+                                        <input type="hidden" name="form_key"
+                                               value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                        <input type="hidden" name="id"
+                                               value="<?= $escaper->escapeHtmlAttr((string) $item['id']) ?>">
+                                        <?php if (empty($item['history_unavailable'])): ?>
+                                            <button type="submit" class="action-secondary" name="monitor_action"
+                                                    value="recheck">
+                                                <span><?= $escaper->escapeHtml(__('Recheck')) ?></span>
+                                            </button>
+                                            <?php if ($item['state'] === 'open'): ?>
+                                                <button type="submit" class="action-secondary" name="monitor_action"
+                                                        value="ack">
+                                                    <span><?= $escaper->escapeHtml(__('Acknowledge')) ?></span>
+                                                </button>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                        <button type="submit" class="action-secondary" name="monitor_action"
+                                                value="remove">
+                                            <span><?= $escaper->escapeHtml(__('Remove')) ?></span>
+                                        </button>
+                                    </form>
+                                    <?php if ($reportUrl !== null): ?>
+                                        <form method="post" action="<?= $escaper->escapeUrl($reportUrl) ?>">
+                                            <input type="hidden" name="form_key"
+                                                   value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                            <input type="hidden" name="sku"
+                                                   value="<?= $escaper->escapeHtmlAttr($item['sku']) ?>">
+                                            <input type="hidden" name="website"
+                                                   value="<?= $escaper->escapeHtmlAttr($item['website']) ?>">
+                                            <input type="hidden" name="store"
+                                                   value="<?= $escaper->escapeHtmlAttr($item['store'] ?? '') ?>">
+                                            <?php $group = $item['customer_group_id'] ?? ''; ?>
+                                            <input type="hidden" name="group"
+                                                   value="<?= $escaper->escapeHtmlAttr($group) ?>">
+                                            <input type="hidden" name="qty"
+                                                   value="<?= $escaper->escapeHtmlAttr($item['qty']) ?>">
+                                            <button type="submit" class="action-secondary">
+                                                <span><?= $escaper->escapeHtml(__('Diagnose')) ?></span>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if ($watchId === null): ?>
+            <nav class="kramkit-inventory-monitor__pagination"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Monitoring entries pages')) ?>">
+                <?php if ($page > 1): ?>
+                    <a href="<?= $escaper->escapeUrl($block->getDashboardUrl($filter, $page - 1)) ?>">
+                        <?= $escaper->escapeHtml(__('Previous')) ?>
+                    </a>
+                <?php endif; ?>
+                <?= $escaper->escapeHtml(__(
+                    'Page %1 of %2 (%3 entries)',
+                    $page,
+                    $dashboard['pages'],
+                    $dashboard['total']
+                )) ?>
+                <?php if ($page < $dashboard['pages']): ?>
+                    <a href="<?= $escaper->escapeUrl($block->getDashboardUrl($filter, $page + 1)) ?>">
+                        <?= $escaper->escapeHtml(__('Next')) ?>
+                    </a>
+                <?php endif; ?>
+            </nav>
+            <?php endif; ?>
+        <?php endif; ?>
+    </section>
+    <?php if ($watchId !== null && isset($dashboard['items'][0]['source_history'])): ?>
+        <?php $block->getChildBlock('history')->setData('watch', $dashboard['items'][0]); ?>
+        <?= $block->getChildHtml('history') ?>
+    <?php endif; ?>
+</div>

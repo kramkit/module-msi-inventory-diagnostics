@@ -1,0 +1,48 @@
+<?php
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Health\Panel $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$health = $block->getHealth();
+?>
+<?php if ($health !== null): ?>
+    <details class="kramkit-msi-diagnostics__details">
+        <summary>
+            <?= $escaper->escapeHtml(__(
+                'Inventory infrastructure health (%1)',
+                $block->getStatusLabel($health['status'])
+            )) ?>
+        </summary>
+        <p class="kramkit-msi-diagnostics__note">
+            <?= $escaper->escapeHtml(__(
+                'This installation-wide snapshot shows recorded evidence. '
+                . 'Use worker monitoring to confirm the current consumer process state.'
+            )) ?>
+        </p>
+        <div class="kramkit-msi-diagnostics__scroll"
+             role="region"
+             aria-label="<?= $escaper->escapeHtmlAttr(__('Inventory infrastructure checks')) ?>"
+             tabindex="0">
+            <table class="data-grid">
+                <thead>
+                <tr>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Check')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Evidence')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Follow-up')) ?></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($health['checks'] as $check): ?>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml($check['label']) ?></th>
+                        <td><?= $escaper->escapeHtml($block->getStatusLabel($check['status'])) ?></td>
+                        <td><?= $escaper->escapeHtml($check['evidence']) ?></td>
+                        <td><?= $escaper->escapeHtml($check['action']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </details>
+<?php endif; ?>

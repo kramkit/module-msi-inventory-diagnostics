@@ -1,0 +1,61 @@
+.kramkit-fulfillment-history {
+    margin: 2rem 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-fulfillment-history h3 {
+    margin: 1.5rem 0 0.5rem;
+}
+
+.kramkit-history-document {
+    border: 1px solid #c2c2c2;
+    margin: 0 0 0.5rem;
+    padding: 0.8rem 1rem;
+}
+
+.kramkit-history-document summary {
+    cursor: pointer;
+}
+
+.kramkit-history-state,
+.kramkit-history-date {
+    display: inline-block;
+    margin-inline-start: 0.8rem;
+}
+
+.kramkit-history-date {
+    white-space: nowrap;
+}
+
+.kramkit-history-source {
+    margin: 0.8rem 0;
+}
+
+.kramkit-history-source dt,
+.kramkit-history-source dd {
+    display: inline;
+}
+
+.kramkit-history-source dd {
+    margin-inline-start: 0.5rem;
+}
+
+.kramkit-history-table {
+    margin-top: 0.8rem;
+    overflow-x: auto;
+}
+
+.kramkit-history-table caption {
+    padding: 0.4rem 0;
+    text-align: start;
+}
+
+.kramkit-history-table .kramkit-history-qty {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+}
+
+.kramkit-history-line-detail {
+    display: block;
+}

@@ -1,0 +1,185 @@
+<?php
+
+use KramKit\MsiInventoryDiagnostics\Model\HoldQueue\Queue;
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Holdqueue\Results $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$report = $block->getData('report');
+$filters = $report['filters'] ?? [
+    'website' => '',
+    'age_hours' => Queue::DEFAULT_AGE_HOURS,
+    'lifecycle' => 'both',
+    'sku' => '',
+];
+$queueUrl = $block->getUrl('msidiagnostics/holdqueue/index', ['_current' => false]);
+$traceUrl = $block->getUrl('msidiagnostics/order/index', ['_current' => false]);
+$formKey = $block->getFormKey();
+?>
+<div class="kramkit-msi-hold-queue">
+    <p>
+        <a href="<?= $escaper->escapeUrl($traceUrl) ?>">
+            <?= $escaper->escapeHtml(__('Order Reservation Trace')) ?>
+        </a>
+    </p>
+    <form method="post" action="<?= $escaper->escapeUrl($queueUrl) ?>" class="kramkit-msi-hold-queue__filter">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+        <div class="kramkit-msi-hold-queue__fields">
+            <label>
+                <span><?= $escaper->escapeHtml(__('Website')) ?></span>
+                <select name="website" class="admin__control-select" required>
+                    <option value=""><?= $escaper->escapeHtml(__('Select a website')) ?></option>
+                    <?php foreach ($block->getWebsiteOptions() as $code => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                            <?= $filters['website'] === $code ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>
+                <span><?= $escaper->escapeHtml(__('Minimum order age (hours)')) ?></span>
+                <input name="age_hours" type="number" min="1"
+                       max="<?= $escaper->escapeHtmlAttr(Queue::MAX_AGE_HOURS) ?>"
+                       step="1" class="admin__control-text" required
+                       value="<?= $escaper->escapeHtmlAttr($filters['age_hours']) ?>">
+            </label>
+            <label>
+                <span><?= $escaper->escapeHtml(__('Order lifecycle')) ?></span>
+                <select name="lifecycle" class="admin__control-select">
+                    <?php foreach ($block->getLifecycleOptions() as $value => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                            <?= $filters['lifecycle'] === $value ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>
+                <span><?= $escaper->escapeHtml(__('Exact order item SKU (optional)')) ?></span>
+                <input name="sku" type="text" maxlength="64" class="admin__control-text"
+                       value="<?= $escaper->escapeHtmlAttr($filters['sku']) ?>">
+            </label>
+        </div>
+        <p><?= $escaper->escapeHtml(__(
+            'Order age uses the order creation time. The reservation age is unknown.'
+        )) ?></p>
+        <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Search orders')) ?></button>
+    </form>
+    <?php if ($error = $block->getData('error')): ?>
+        <div class="message message-error error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+    <?php if ($report !== null): ?>
+        <?php $storeLabels = $block->getStoreOptions(); ?>
+        <section aria-labelledby="hold-queue-results">
+            <h2 id="hold-queue-results"><?= $escaper->escapeHtml(__('Queue results')) ?></h2>
+            <p><?= $escaper->escapeHtml(__(
+                'Order creation cutoff: %1 UTC. Eligible orders scanned on this page: %2.',
+                $report['cutoff'],
+                $report['candidate_count']
+            )) ?></p>
+            <p><?= $escaper->escapeHtml(__(
+                'Magento can clean up balanced reservation history. A zero or missing balance alone is inconclusive.'
+            )) ?></p>
+            <?php if ($report['outside_sku'] > 0): ?>
+                <p><?= $escaper->escapeHtml(__(
+                    'Orders skipped on this page because their stored item SKUs did not match: %1.',
+                    $report['outside_sku']
+                )) ?></p>
+            <?php endif; ?>
+            <?php if ($report['rows'] === []): ?>
+                <p><?= $escaper->escapeHtml(__('This page has no orders to display for those filters.')) ?></p>
+            <?php endif; ?>
+            <div class="kramkit-msi-hold-queue__cards">
+                <?php foreach ($report['rows'] as $row): ?>
+                    <?php $storeLabel = $storeLabels[$row['store_id']] ?? __('Unavailable'); ?>
+                    <article class="kramkit-msi-hold-queue__card">
+                        <h3><?= $escaper->escapeHtml(__('Order %1', $row['increment_id'] ?? __('unavailable'))) ?></h3>
+                        <p><strong><?= $escaper->escapeHtml($block->getStatusLabel($row['status'])) ?></strong></p>
+                        <dl class="kramkit-msi-hold-queue__facts">
+                            <div>
+                                <dt><?= $escaper->escapeHtml(__('Store view')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($storeLabel) ?></dd>
+                            </div>
+                            <div>
+                                <dt><?= $escaper->escapeHtml(__('Order state')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($block->getStateLabel($row['state'])) ?></dd>
+                            </div>
+                            <div>
+                                <dt><?= $escaper->escapeHtml(__('Order age')) ?></dt>
+                                <dd><?= $escaper->escapeHtml(__('%1 hours', $row['age_hours'])) ?></dd>
+                            </div>
+                            <div>
+                                <dt><?= $escaper->escapeHtml(__('Created (UTC)')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($row['created_at']) ?></dd>
+                            </div>
+                        </dl>
+                        <?php if ($row['reason'] !== ''): ?>
+                            <p><?= $escaper->escapeHtml($block->getReasonLabel($row['reason'])) ?></p>
+                        <?php endif; ?>
+                        <?php if ($row['balances'] !== []): ?>
+                            <ul class="kramkit-msi-hold-queue__balances">
+                                <?php foreach ($row['balances'] as $balance): ?>
+                                    <?php
+                                    $retained = $block->formatUnits($balance['net']);
+                                    $expected = $block->formatUnits($balance['expected']);
+                                    ?>
+                                    <li>
+                                        <p><strong><?= $escaper->escapeHtml($balance['sku']) ?></strong>
+                                            <?= $escaper->escapeHtml(__('Stock ID %1', $balance['stock_id'])) ?></p>
+                                        <dl class="kramkit-msi-hold-queue__facts">
+                                            <div>
+                                                <dt><?= $escaper->escapeHtml(__('Retained balance')) ?></dt>
+                                                <dd><?= $escaper->escapeHtml($retained) ?></dd>
+                                            </div>
+                                            <div>
+                                                <dt><?= $escaper->escapeHtml(__('Expected balance')) ?></dt>
+                                                <dd><?= $escaper->escapeHtml($expected) ?></dd>
+                                            </div>
+                                        </dl>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                        <?php if ($row['balance_count'] > count($row['balances'])): ?>
+                            <p><?= $escaper->escapeHtml(__(
+                                'Additional SKU and stock balances in the order trace: %1.',
+                                $row['balance_count'] - count($row['balances'])
+                            )) ?></p>
+                        <?php endif; ?>
+                        <?php if ($row['increment_id'] !== null
+                            && $row['increment_id'] !== '' && $row['store_id'] > 0): ?>
+                            <form method="post" action="<?= $escaper->escapeUrl($traceUrl) ?>">
+                                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                <input type="hidden" name="increment_id"
+                                       value="<?= $escaper->escapeHtmlAttr($row['increment_id']) ?>">
+                                <input type="hidden" name="store_id"
+                                       value="<?= $escaper->escapeHtmlAttr($row['store_id']) ?>">
+                                <button type="submit" class="action-secondary"
+                                        aria-label="<?= $escaper->escapeHtmlAttr(__(
+                                            'Trace reservations for order %1',
+                                            $row['increment_id']
+                                        )) ?>">
+                                    <?= $escaper->escapeHtml(__('Trace reservations')) ?>
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+            <?php if ($report['next'] !== null): ?>
+                <form method="post" action="<?= $escaper->escapeUrl($queueUrl) ?>">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                    <?php foreach ($filters + $report['next'] as $name => $value): ?>
+                        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                               value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                    <?php endforeach; ?>
+                    <button type="submit" class="action-secondary">
+                        <?= $escaper->escapeHtml(__('Next older orders')) ?>
+                    </button>
+                </form>
+            <?php elseif ($report['candidate_count'] > 0): ?>
+                <p><?= $escaper->escapeHtml(__('This is the last page for the current search.')) ?></p>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>

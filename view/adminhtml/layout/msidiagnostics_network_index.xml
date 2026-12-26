@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_MsiInventoryDiagnostics::css/responsive.css"/>
+        <css src="KramKit_MsiInventoryDiagnostics::css/network.css"/>
+    </head>
+    <body>
+        <attribute name="class" value="kramkit-msi-page"/>
+        <referenceContainer name="content">
+            <block class="KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Network\Results"
+                   name="kramkit.msi.diagnostics.network"
+                   template="KramKit_MsiInventoryDiagnostics::network/index.phtml"
+                   aclResource="KramKit_MsiInventoryDiagnostics::view"
+                   cacheable="false"/>
+        </referenceContainer>
+    </body>
+</page>

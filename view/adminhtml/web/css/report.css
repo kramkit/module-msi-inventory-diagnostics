@@ -1,0 +1,223 @@
+.kramkit-msi-diagnostics {
+    display: grid;
+    gap: 2.4rem;
+}
+
+.kramkit-msi-diagnostics h2,
+.kramkit-msi-diagnostics h3,
+.kramkit-msi-diagnostics h4 {
+    margin: 0 0 1.2rem;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__form,
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__website {
+    border: 1px solid #d6d3d0;
+    min-width: 0;
+    padding: 2rem;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__form {
+    background: #f8f7f6;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__fields {
+    align-items: end;
+    display: grid;
+    gap: 1.6rem;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .65fr) auto;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__fields .admin__field {
+    margin: 0;
+    min-width: 0;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__fields .admin__field-label {
+    display: block;
+    margin-bottom: .5rem;
+    text-align: start;
+    white-space: normal;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__fields .admin__control-text,
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__fields .admin__control-select {
+    width: 100%;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__fields .action-primary {
+    justify-self: start;
+    margin: 0;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__note {
+    color: #57504d;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__form .kramkit-msi-diagnostics__note {
+    margin: 1rem 0 0;
+}
+
+.kramkit-msi-diagnostics > section {
+    min-width: 0;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__scroll,
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__details[open] {
+    overflow-x: auto;
+}
+
+.kramkit-msi-diagnostics .data-grid {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-msi-diagnostics .data-grid tbody th {
+    background: #fff;
+    border: 1px solid #d6d3d0;
+    color: #303030;
+    font-weight: 600;
+    padding: 1rem;
+    text-align: start;
+}
+
+.kramkit-msi-diagnostics .data-grid tbody a {
+    text-decoration: underline;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__status {
+    background: #eeeae7;
+    border-radius: .3rem;
+    color: #4d443e;
+    display: inline-block;
+    font-size: 1.2rem;
+    font-weight: 700;
+    padding: .25rem .65rem;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__status[data-status="pass"] {
+    background: #e2f1e7;
+    color: #204b32;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__status[data-status="blocked"],
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__status[data-status="blocker"] {
+    background: #f9e6e5;
+    color: #852422;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__status[data-status="review"],
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__status[data-status="warning"] {
+    background: #fff0d3;
+    color: #634300;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__facts {
+    background: #f8f7f6;
+    display: grid;
+    gap: 1.2rem 1.6rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    margin: 0 0 1.2rem;
+    padding: 1.2rem;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__facts dt {
+    color: #57504d;
+    font-size: 1.2rem;
+    margin: 0 0 .35rem;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__facts dd {
+    font-weight: 600;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__findings {
+    list-style: none;
+    margin: 0 0 1.6rem;
+    padding: 0;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__findings li {
+    align-items: start;
+    border-top: 1px solid #e6e3e0;
+    display: grid;
+    gap: 1.2rem;
+    grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+    margin: 0;
+    overflow-wrap: anywhere;
+    padding: .9rem 0;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__findings .kramkit-msi-diagnostics__status {
+    justify-self: start;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__findings p {
+    margin: 0 0 .35rem;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__errors {
+    margin: 0 0 1.6rem;
+    overflow-wrap: anywhere;
+    padding-inline-start: 1.7rem;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__errors code {
+    color: #57504d;
+    margin-inline-start: .5rem;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__details {
+    border-top: 1px solid #d6d3d0;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__details summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 1rem .2rem;
+}
+
+.kramkit-msi-diagnostics .kramkit-msi-diagnostics__details[open] {
+    padding-bottom: 1.2rem;
+}
+
+.kramkit-msi-diagnostics details[open] > summary {
+    margin-bottom: .8rem;
+}
+
+.kramkit-msi-diagnostics summary:focus-visible,
+.kramkit-msi-diagnostics [tabindex]:focus-visible,
+.kramkit-msi-diagnostics a:focus-visible {
+    outline: 2px solid #176291;
+    outline-offset: 2px;
+}
+
+@media (max-width: 780px) {
+    .kramkit-msi-diagnostics .kramkit-msi-diagnostics__fields {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 460px) {
+    .kramkit-msi-diagnostics .kramkit-msi-diagnostics__fields,
+    .kramkit-msi-diagnostics .kramkit-msi-diagnostics__findings li {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}
+
+.kramkit-msi-diagnostics__export {
+    align-items: center;
+    border-block-start: 1px solid #d6d3d0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    margin-top: 1.6rem;
+    padding-top: 1.4rem;
+}
+
+.kramkit-msi-diagnostics__export p {
+    flex: 1 1 32rem;
+    margin: 0;
+}

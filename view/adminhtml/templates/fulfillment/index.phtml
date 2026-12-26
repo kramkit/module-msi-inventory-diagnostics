@@ -1,0 +1,326 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Fulfillment\Results $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$inputs = $block->getData('inputs') ?? ['website' => '', 'store' => '', 'group' => '', 'items' => ''];
+$report = $block->getData('report');
+$scopeFields = [
+    'website' => [__('Website'), __('Select a website'), $block->getWebsiteOptions()],
+    'store' => [__('Store view'), __('Website default'), $block->storeOptions()],
+    'group' => [__('Customer group'), __('Current Magento context'), $block->groupOptions()],
+];
+?>
+<div class="kramkit-msi-diagnostics kramkit-msi-fulfillment">
+    <?php if ($error = $block->getData('error')): ?>
+        <div class="message message-error error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+
+    <form class="kramkit-msi-diagnostics__form"
+          method="post"
+          action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/fulfillment/index')) ?>">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <p><?= $escaper->escapeHtml(__('Check whether one source can cover the requested items for a website.')) ?></p>
+        <div class="kramkit-msi-diagnostics__fields">
+            <?php foreach ($scopeFields as $field => [$label, $placeholder, $options]): ?>
+                <div class="admin__field<?= $field === 'website' ? ' _required' : '' ?>">
+                    <label class="admin__field-label" for="msi-fulfillment-<?= $escaper->escapeHtmlAttr($field) ?>">
+                        <span><?= $escaper->escapeHtml($label) ?></span>
+                    </label>
+                    <div class="admin__field-control">
+                        <select class="admin__control-select"
+                                id="msi-fulfillment-<?= $escaper->escapeHtmlAttr($field) ?>"
+                                name="<?= $escaper->escapeHtmlAttr($field) ?>"
+                                <?= $field === 'website' ? 'required' : '' ?>>
+                            <option value=""><?= $escaper->escapeHtml($placeholder) ?></option>
+                            <?php foreach ($options as $id => $name): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($id) ?>"
+                                    <?php if ((string)$id === $inputs[$field]): ?> selected<?php endif; ?>>
+                                    <?= $escaper->escapeHtml(__('%1 (%2)', $name, $id)) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <div class="admin__field kramkit-msi-fulfillment__exclusion">
+            <label class="admin__field-label" for="msi-fulfillment-exclude">
+                <span><?= $escaper->escapeHtml(__('Source to rehearse offline (optional)')) ?></span>
+            </label>
+            <div class="admin__field-control">
+                <input class="admin__control-text"
+                       id="msi-fulfillment-exclude"
+                       name="exclude_source"
+                       type="text"
+                       maxlength="255"
+                       aria-describedby="msi-fulfillment-exclude-help"
+                       autocomplete="off"
+                       spellcheck="false"
+                       value="<?= $escaper->escapeHtmlAttr($inputs['exclude_source'] ?? '') ?>">
+                <p id="msi-fulfillment-exclude-help"><?= $escaper->escapeHtml(__(
+                    'Enter the exact code of a source linked to the selected website stock. '
+                    . 'Find source codes under Stores → Inventory → Sources.'
+                )) ?></p>
+            </div>
+        </div>
+        <div class="admin__field _required kramkit-msi-fulfillment__items">
+            <label class="admin__field-label" for="msi-fulfillment-items">
+                <span><?= $escaper->escapeHtml(__('Items (CSV)')) ?></span>
+            </label>
+            <p id="msi-fulfillment-format">
+                <?= $escaper->escapeHtml(__(
+                    'Paste up to 20 rows, one SKU and quantity per row. '
+                    . 'Use a decimal point and up to four decimal places.'
+                )) ?>
+                <?= $escaper->escapeHtml(__('An optional %1 header and quoted SKUs are supported.', 'sku,qty')) ?>
+            </p>
+            <textarea class="admin__control-textarea"
+                      id="msi-fulfillment-items"
+                      name="items"
+                      rows="6"
+                      maxlength="16384"
+                      placeholder="<?= $escaper->escapeHtmlAttr("sku,qty\nSAMPLE-SKU,2\n\"SKU,WITH-COMMA\",0.5") ?>"
+                      aria-describedby="msi-fulfillment-format"
+                      spellcheck="false"
+                      required><?= $escaper->escapeHtml($inputs['items']) ?></textarea>
+        </div>
+        <button class="action-primary" type="submit">
+            <span><?= $escaper->escapeHtml(__('Check fulfillment')) ?></span>
+        </button>
+    </form>
+
+    <?php if ($report !== null): ?>
+        <?php $physical = $report['physical']; ?>
+        <section aria-labelledby="msi-fulfillment-result">
+            <h2 id="msi-fulfillment-result">
+                <?= $escaper->escapeHtml($block->physicalOutcome($physical['status'])) ?>
+            </h2>
+            <dl class="kramkit-msi-diagnostics__facts">
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Website')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($report['website']) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Store view')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($report['store'] ?? __('Unavailable')) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Stock ID')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($report['stock_id'] ?? __('Unavailable')) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Magento sales checks')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($block->salesOutcome($report['sales_status'])) ?></dd>
+                </div>
+            </dl>
+            <?php if ($physical['common_sources']): ?>
+                <p><strong><?= $escaper->escapeHtml(__('Matching sources')) ?></strong>
+                    <?= $escaper->escapeHtml(implode(', ', $physical['common_sources'])) ?>
+                </p>
+            <?php endif; ?>
+            <p><?= $escaper->escapeHtml($block->nextStep($physical['status'])) ?></p>
+            <p class="kramkit-msi-diagnostics__note">
+                <?= $escaper->escapeHtml(__(
+                    'Physical coverage uses quantities on linked, enabled, in-stock source items. '
+                    . 'Magento sales checks account for stock-level reservations and sale rules.'
+                )) ?>
+            </p>
+        </section>
+
+        <?php if (isset($report['outage'])): ?>
+            <?php $outage = $report['outage']; ?>
+            <section class="kramkit-msi-fulfillment__coverage" aria-labelledby="msi-fulfillment-outage">
+                <h2 id="msi-fulfillment-outage">
+                    <?= $escaper->escapeHtml(__('Outage rehearsal with %1 offline', $outage['excluded_source'])) ?>
+                </h2>
+                <dl class="kramkit-msi-diagnostics__facts">
+                    <div>
+                        <dt><?= $escaper->escapeHtml(__('Live physical coverage')) ?></dt>
+                        <dd><?= $escaper->escapeHtml($block->physicalOutcome($physical['status'])) ?></dd>
+                    </div>
+                    <div>
+                        <dt><?= $escaper->escapeHtml(__('Physical coverage during outage')) ?></dt>
+                        <dd><?= $escaper->escapeHtml($block->physicalOutcome($outage['physical']['status'])) ?></dd>
+                    </div>
+                </dl>
+                <p><?= $escaper->escapeHtml(__('Magento sales checks reflect live conditions only.')) ?></p>
+                <?php if ($outage['lost_common_sources']): ?>
+                    <p><strong><?= $escaper->escapeHtml(__('Lost common sources')) ?></strong>
+                        <?= $escaper->escapeHtml(implode(', ', $outage['lost_common_sources'])) ?>
+                    </p>
+                <?php endif; ?>
+                <?php if ($outage['physical']['common_sources']): ?>
+                    <p><strong><?= $escaper->escapeHtml(__('Remaining common sources')) ?></strong>
+                        <?= $escaper->escapeHtml(implode(', ', $outage['physical']['common_sources'])) ?>
+                    </p>
+                <?php endif; ?>
+                <?php if ($outage['short_line_count'] > 0): ?>
+                    <h3><?= $escaper->escapeHtml(__('Confirmed short lines (%1)', $outage['short_line_count'])) ?></h3>
+                    <ul>
+                        <?php foreach ($outage['short_lines'] as $short): ?>
+                            <li>
+                                <?= $escaper->escapeHtml(__(
+                                    '%1 is short by %2',
+                                    $short['sku'],
+                                    $short['shortage_qty']
+                                )) ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+                <?php if ($outage['allocation'] !== null): ?>
+                    <h3><?= $escaper->escapeHtml(__('Illustrative allocation during outage')) ?></h3>
+                    <p><?= $escaper->escapeHtml($block->allocationSummary($outage['allocation'])) ?></p>
+                    <dl class="kramkit-msi-fulfillment__allocation">
+                        <?php foreach ($outage['allocation']['lines'] as $line): ?>
+                            <div>
+                                <dt><?= $escaper->escapeHtml($line['sku']) ?></dt>
+                                <dd>
+                                    <ul>
+                                        <?php foreach ($line['assignments'] as $assignment): ?>
+                                            <li><?= $escaper->escapeHtml(__(
+                                                '%1 from %2',
+                                                $assignment['qty'],
+                                                $assignment['source']
+                                            )) ?></li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </dd>
+                            </div>
+                        <?php endforeach; ?>
+                    </dl>
+                <?php elseif ($outage['physical']['status'] !== 'no_physical_lines'): ?>
+                    <p><?= $escaper->escapeHtml(__('No illustrative allocation is available during the outage.')) ?></p>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
+
+        <?php if ($report['allocation'] !== null): ?>
+            <?php $allocation = $report['allocation']; ?>
+            <section class="kramkit-msi-fulfillment__coverage" aria-labelledby="msi-fulfillment-allocation">
+                <h2 id="msi-fulfillment-allocation"><?= $escaper->escapeHtml(__('Live illustrative allocation')) ?></h2>
+                <p><?= $escaper->escapeHtml($block->allocationSummary($allocation)) ?></p>
+                <p>
+                    <?= $escaper->escapeHtml(__('Confirm current stock and commitments before assigning inventory.')) ?>
+                </p>
+                <dl class="kramkit-msi-fulfillment__allocation">
+                    <?php foreach ($allocation['lines'] as $line): ?>
+                        <div>
+                            <dt><?= $escaper->escapeHtml($line['sku']) ?></dt>
+                            <dd>
+                                <ul>
+                                    <?php foreach ($line['assignments'] as $assignment): ?>
+                                        <li><?= $escaper->escapeHtml(__(
+                                            '%1 from %2',
+                                            $assignment['qty'],
+                                            $assignment['source']
+                                        )) ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </dd>
+                        </div>
+                    <?php endforeach; ?>
+                </dl>
+            </section>
+        <?php endif; ?>
+
+        <section aria-labelledby="msi-fulfillment-lines">
+            <h2 id="msi-fulfillment-lines"><?= $escaper->escapeHtml(__('Requested items')) ?></h2>
+            <?php foreach ($report['lines'] as $line): ?>
+                <?php $sales = $line['sales']; ?>
+                <article class="kramkit-msi-fulfillment__line">
+                    <h3><?= $escaper->escapeHtml(__('%1 × %2', $line['requested_qty'], $line['sku'])) ?></h3>
+                    <?php if ($line['row_count'] > 1): ?>
+                        <p><?= $escaper->escapeHtml(__('Combined from %1 rows.', $line['row_count'])) ?></p>
+                    <?php endif; ?>
+                    <dl class="kramkit-msi-diagnostics__facts">
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Physical coverage')) ?></dt>
+                            <dd><?= $escaper->escapeHtml($block->physicalLine($line)) ?></dd>
+                        </div>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Eligible source quantity')) ?></dt>
+                            <?php $eligible = $line['physical']['eligible_qty']; ?>
+                            <dd><?= $escaper->escapeHtml(match (true) {
+                                $eligible === null => __('Unavailable'),
+                                !$line['physical']['eligible_qty_complete'] => __('At least %1', $eligible),
+                                default => $eligible,
+                                }) ?></dd>
+                        </div>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Magento sales check')) ?></dt>
+                            <dd><?= $escaper->escapeHtml($block->salesOutcome($sales['status'])) ?></dd>
+                        </div>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Magento salable quantity')) ?></dt>
+                            <dd><?= $escaper->escapeHtml($block->formatQuantity($sales['salable_qty'])) ?></dd>
+                        </div>
+                        <div>
+                            <dt><?= $escaper->escapeHtml(__('Net stock reservations')) ?></dt>
+                            <dd><?= $escaper->escapeHtml($block->formatQuantity($sales['reservation_qty'])) ?></dd>
+                        </div>
+                    </dl>
+                    <?php if ($sales['messages'] || $sales['native_errors']): ?>
+                        <ul>
+                            <?php foreach ($sales['messages'] as $finding): ?>
+                                <li><?= $escaper->escapeHtml($finding['message']) ?>
+                                    <?= $escaper->escapeHtml($finding['action']) ?></li>
+                            <?php endforeach; ?>
+                            <?php foreach ($sales['native_errors'] as $error): ?>
+                                <li><?= $escaper->escapeHtml($error['message']) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                    <?php if ($line['physical']['sources']): ?>
+                        <details class="kramkit-msi-diagnostics__details">
+                            <summary><?= $escaper->escapeHtml(__('Source evidence')) ?></summary>
+                            <ul>
+                                <?php foreach ($line['physical']['sources'] as $source): ?>
+                                    <li>
+                                        <strong><?= $escaper->escapeHtml($source['code']) ?></strong>
+                                        <?= $escaper->escapeHtml($block->sourceState($source['state'])) ?>
+                                        <?php if ($source['source_qty'] !== null): ?>
+                                            <?= $escaper->escapeHtml(__('Item quantity %1.', $source['source_qty'])) ?>
+                                        <?php endif; ?>
+                                        <?php if ($source['eligible_qty'] !== null): ?>
+                                            <?= $escaper->escapeHtml(__(
+                                                'Eligible quantity %1.',
+                                                $source['eligible_qty']
+                                            )) ?>
+                                        <?php endif; ?>
+                                        <?php if ($source['covers_line'] === true): ?>
+                                            <?= $escaper->escapeHtml(__('Covers this line.')) ?>
+                                        <?php endif; ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </details>
+                    <?php endif; ?>
+                </article>
+            <?php endforeach; ?>
+        </section>
+
+        <?php if ($physical['source_coverage']): ?>
+            <section class="kramkit-msi-fulfillment__coverage" aria-labelledby="msi-fulfillment-coverage">
+                <h2 id="msi-fulfillment-coverage">
+                    <?= $escaper->escapeHtml(__('Physical lines covered by each source')) ?>
+                </h2>
+                <ul>
+                    <?php foreach ($physical['source_coverage'] as $source): ?>
+                        <li>
+                            <strong><?= $escaper->escapeHtml($source['code']) ?></strong>
+                            <?= $escaper->escapeHtml(__(
+                                '%1 of %2',
+                                $source['covered_lines'],
+                                $physical['physical_line_count']
+                            )) ?>
+                            <?php if ($source['unknown_lines'] > 0): ?>
+                                <?= $escaper->escapeHtml(__('(%1 unconfirmed)', $source['unknown_lines'])) ?>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

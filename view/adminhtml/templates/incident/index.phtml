@@ -1,0 +1,302 @@
+<?php
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Incident\Dashboard $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+use KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Incident\Dashboard;
+
+$report = $block->getData('report');
+if (!is_array($report)): ?>
+    <div class="message message-error error" role="alert">
+        <?= $escaper->escapeHtml($block->getData('error')) ?>
+    </div>
+    <a href="<?= $escaper->escapeUrl($block->getWorkspaceUrl()) ?>">
+        <?= $escaper->escapeHtml(__('Reload Inventory Incidents')) ?>
+    </a>
+    <?php return;
+endif;
+$filters = $report['filters'];
+$selection = (string)$block->getData('group');
+$list = $block->getListPage($report, $selection, (int)$block->getData('page'));
+$states = $block->getStateLabels();
+$signals = $block->getSignals();
+$freshness = $report['freshness'];
+$options = $report['options'];
+foreach (['website' => 'websites', 'signal' => 'signals'] as $filter => $option) {
+    if ($filters[$filter] !== '' && !in_array($filters[$filter], $options[$option], true)) {
+        $options[$option][] = $filters[$filter];
+    }
+}
+$verificationUrl = $block->getWorkspaceUrl($filters, Dashboard::VERIFICATION);
+?>
+<div class="kramkit-incidents">
+    <div class="kramkit-incidents__toolbar">
+        <p><?= $escaper->escapeHtml(__(
+            'Review shared signals from saved Monitor checks. Confirm the cause with a scoped diagnosis.'
+        )) ?></p>
+        <a href="<?= $escaper->escapeUrl($block->getMonitorUrl()) ?>">
+            <?= $escaper->escapeHtml(__('Open Inventory Monitor')) ?>
+        </a>
+    </div>
+    <form method="get" action="<?= $escaper->escapeUrl($block->getWorkspaceUrl()) ?>"
+          class="kramkit-incidents__filters">
+        <div>
+            <label for="kramkit-incident-website"><?= $escaper->escapeHtml(__('Website')) ?></label>
+            <select id="kramkit-incident-website" class="admin__control-select" name="website">
+                <option value=""><?= $escaper->escapeHtml(__('All monitored websites')) ?></option>
+                <?php foreach ($options['websites'] as $website): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($website) ?>"
+                        <?= $filters['website'] === $website ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($website) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div>
+            <label for="kramkit-incident-signal"><?= $escaper->escapeHtml(__('Signal')) ?></label>
+            <select id="kramkit-incident-signal" class="admin__control-select" name="signal">
+                <option value=""><?= $escaper->escapeHtml(__('All signals')) ?></option>
+                <?php foreach ($options['signals'] as $signal): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($signal) ?>"
+                        <?= $filters['signal'] === $signal ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($signals->label($signal)) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Apply filters')) ?></button>
+        <?php if ($filters['website'] !== '' || $filters['signal'] !== ''): ?>
+            <a href="<?= $escaper->escapeUrl($block->getWorkspaceUrl()) ?>">
+                <?= $escaper->escapeHtml(__('Clear filters')) ?>
+            </a>
+        <?php endif; ?>
+    </form>
+
+    <dl class="kramkit-incidents__summary">
+        <?php foreach ($report['summary']['states'] as $state => $count): ?>
+            <div class="kramkit-incidents__metric kramkit-incidents__metric--<?= $escaper->escapeHtmlAttr($state) ?>">
+                <dt><?= $escaper->escapeHtml($states[$state]) ?></dt>
+                <dd>
+                    <?= $escaper->escapeHtml((string)$count) ?>
+                    <?php if ($state === 'verifying' && $count > 0 && $selection !== Dashboard::VERIFICATION): ?>
+                        <a href="<?= $escaper->escapeUrl($verificationUrl) ?>">
+                            <?= $escaper->escapeHtml(__('Review verifying requests')) ?>
+                        </a>
+                    <?php endif; ?>
+                </dd>
+            </div>
+        <?php endforeach; ?>
+    </dl>
+    <section class="kramkit-incidents__coverage" aria-labelledby="kramkit-incident-coverage">
+        <h2 id="kramkit-incident-coverage"><?= $escaper->escapeHtml(__('Website coverage')) ?></h2>
+        <p><?= $escaper->escapeHtml(__(
+            '%1 fresh (within %2 minutes), %3 stale, %4 never checked, %5 latest checks failed.',
+            $freshness['fresh'],
+            $freshness['max_age_minutes'],
+            $freshness['stale'],
+            $freshness['never_checked'],
+            $freshness['failed']
+        )) ?></p>
+        <?php if ($freshness['oldest_checked_at'] !== null): ?>
+            <p><?= $escaper->escapeHtml(__('Oldest check %1 UTC.', $freshness['oldest_checked_at'])) ?></p>
+        <?php endif; ?>
+        <?php if ($freshness['stale'] > 0 || $freshness['never_checked'] > 0): ?>
+            <p><?= $escaper->escapeHtml(__('Review the schedule and last run in Inventory Monitor.')) ?></p>
+        <?php endif; ?>
+    </section>
+
+    <?php if ($selection === ''): ?>
+        <section aria-labelledby="kramkit-incident-groups">
+            <div class="kramkit-incidents__heading">
+                <h2 id="kramkit-incident-groups"><?= $escaper->escapeHtml(__('Confirmed incident groups')) ?></h2>
+                <span><?= $escaper->escapeHtml(__('%1 groups', $list['total'])) ?></span>
+            </div>
+            <?php if (!$list['items']): ?>
+                <p class="kramkit-incidents__empty">
+                    <?= $escaper->escapeHtml(__('No confirmed incidents match these filters.')) ?>
+                </p>
+            <?php endif; ?>
+            <div class="kramkit-incidents__groups">
+                <?php foreach ($list['items'] as $group): ?>
+                    <article class="kramkit-incidents__card">
+                        <p class="kramkit-incidents__scope">
+                            <?= $escaper->escapeHtml($block->getScopeLabel($group['scope'])) ?>
+                        </p>
+                        <h3>
+                            <a href="<?= $escaper->escapeUrl($block->getWorkspaceUrl($filters, $group['id'])) ?>">
+                                <?= $escaper->escapeHtml($signals->label($group['signal'])) ?>
+                            </a>
+                        </h3>
+                        <p><?= $escaper->escapeHtml(__(
+                            '%1 distinct SKUs · %2 websites · %3 requests',
+                            count($group['skus']),
+                            count($group['websites']),
+                            $group['affected_requests']
+                        )) ?></p>
+                        <ul class="kramkit-incidents__badges">
+                            <?php foreach ($group['states'] as $state => $count): ?>
+                                <?php if ($count > 0): ?>
+                                    <li data-state="<?= $escaper->escapeHtmlAttr($state) ?>">
+                                        <?= $escaper->escapeHtml(__('%1 %2', $count, $states[$state])) ?>
+                                    </li>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </ul>
+                        <p><?= $escaper->escapeHtml(__('Oldest active since %1 UTC', $group['oldest_active_at'])) ?></p>
+                        <p><?= $escaper->escapeHtml(__(
+                            '%1 fresh · %2 stale · %3 latest checks failed',
+                            $group['freshness']['fresh'],
+                            $group['freshness']['stale'],
+                            $group['freshness']['failed']
+                        )) ?></p>
+                        <p class="kramkit-incidents__next">
+                            <?= $escaper->escapeHtml($signals->nextCheck($group['signal'])) ?>
+                        </p>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php else: ?>
+        <section aria-labelledby="kramkit-incident-requests">
+            <a href="<?= $escaper->escapeUrl($block->getWorkspaceUrl($filters)) ?>">
+                <?= $escaper->escapeHtml(__('Back to confirmed groups')) ?>
+            </a>
+            <div class="kramkit-incidents__heading">
+                <h2 id="kramkit-incident-requests">
+                    <?= $escaper->escapeHtml(
+                        $selection === Dashboard::VERIFICATION
+                            ? __('Requests awaiting verification')
+                            : ($list['group'] === null
+                                ? __('Incident group unavailable') : $signals->label($list['group']['signal']))
+                    ) ?>
+                </h2>
+                <span><?= $escaper->escapeHtml(__('%1 requests', $list['total'])) ?></span>
+            </div>
+            <?php if ($list['group'] !== null): ?>
+                <p class="kramkit-incidents__scope">
+                    <?= $escaper->escapeHtml($block->getScopeLabel($list['group']['scope'])) ?>
+                </p>
+                <p><?= $escaper->escapeHtml($signals->nextCheck($list['group']['signal'])) ?></p>
+                <p>
+                    <a class="action-secondary"
+                       href="<?= $escaper->escapeUrl($block->getRecheckUrl($filters, $list['group']['id'])) ?>">
+                        <?= $escaper->escapeHtml(__('Preview Group Recheck')) ?>
+                    </a>
+                    <?php if ($list['pages'] > 1 && $list['items']): ?>
+                        <?php $pagePreview = $block->getRecheckUrl(
+                            $filters,
+                            $list['group']['id'],
+                            array_column($list['items'], 'watch_id')
+                        ); ?>
+                        <a class="action-secondary" href="<?= $escaper->escapeUrl($pagePreview) ?>">
+                            <?= $escaper->escapeHtml(__('Preview this page (%1)', count($list['items']))) ?>
+                        </a>
+                    <?php endif; ?>
+                </p>
+                <details class="kramkit-incidents__impact">
+                    <summary><?= $escaper->escapeHtml(__(
+                        '%1 distinct SKUs across %2 websites',
+                        count($list['group']['skus']),
+                        count($list['group']['websites'])
+                    )) ?></summary>
+                    <p>
+                        <?= $escaper->escapeHtml(__(
+                            'Websites affected (%1)',
+                            implode(', ', $list['group']['websites'])
+                        )) ?>
+                    </p>
+                    <p><?= $escaper->escapeHtml(__('SKUs affected (%1)', implode(', ', $list['group']['skus']))) ?></p>
+                </details>
+            <?php endif; ?>
+            <?php if (!$list['items']): ?>
+                <p class="kramkit-incidents__empty">
+                    <?= $escaper->escapeHtml(__('No saved requests match this selection.')) ?>
+                </p>
+            <?php endif; ?>
+            <?php $diagnoseUrl = $block->getDiagnoseUrl(); ?>
+            <div class="kramkit-incidents__groups">
+                <?php foreach ($list['items'] as $request): ?>
+                    <article class="kramkit-incidents__card">
+                        <p class="kramkit-incidents__scope">
+                            <?= $escaper->escapeHtml(__('Website %1', $request['website'])) ?>
+                        </p>
+                        <h3><?= $escaper->escapeHtml($request['sku']) ?></h3>
+                        <ul class="kramkit-incidents__badges">
+                            <li data-state="<?= $escaper->escapeHtmlAttr($request['state']) ?>">
+                                <?= $escaper->escapeHtml($states[$request['state']]) ?>
+                            </li>
+                            <li>
+                                <?= $escaper->escapeHtml(
+                                    $request['freshness'] === 'stale' ? __('Stale') : __('Fresh check')
+                                ) ?>
+                            </li>
+                            <?php if ($request['check_failed']): ?>
+                                <li data-state="open"><?= $escaper->escapeHtml(__('Latest check failed')) ?></li>
+                            <?php endif; ?>
+                        </ul>
+                        <p><?= $escaper->escapeHtml(__(
+                            '%1 · Store view %2 · Customer group %3',
+                            $request['automatic']
+                                ? __('Catalog discovery') : __('Quantity %1', $request['requested_qty']),
+                            $request['store'] === '' ? __('Default') : $request['store'],
+                            $request['customer_group_id'] ?? __('Default')
+                        )) ?></p>
+                        <p><?= $escaper->escapeHtml(__('Checked %1 UTC', $request['checked_at'])) ?></p>
+                        <?php if ($request['opened_at'] !== null): ?>
+                            <p><?= $escaper->escapeHtml(__('Active since %1 UTC', $request['opened_at'])) ?></p>
+                        <?php endif; ?>
+                        <?php if ($request['latest_evidence_changed']): ?>
+                            <p><?= $escaper->escapeHtml(__('Latest evidence differs from the confirmation.')) ?></p>
+                        <?php endif; ?>
+                        <?php if ($request['latest_stock_id'] !== null): ?>
+                            <p><?= $escaper->escapeHtml(__('Checked on stock #%1', $request['latest_stock_id'])) ?></p>
+                        <?php endif; ?>
+                        <?php $latest = array_map($signals->label(...), $request['latest_signals']); ?>
+                        <p><?= $escaper->escapeHtml($latest
+                            ? __('Latest signals: %1', implode(', ', $latest))
+                            : __('Latest check found no signals.')) ?></p>
+                        <div class="kramkit-incidents__actions">
+                            <a href="<?= $escaper->escapeUrl($block->getMonitorUrl($request['watch_id'])) ?>">
+                                <?= $escaper->escapeHtml(__('Open watch #%1 in Monitor', $request['watch_id'])) ?>
+                            </a>
+                            <?php if ($diagnoseUrl !== null): ?>
+                                <form method="post" action="<?= $escaper->escapeUrl($diagnoseUrl) ?>">
+                                    <?php $fields = [
+                                        'form_key' => $block->getFormKey(),
+                                        'sku' => $request['sku'],
+                                        'website' => $request['website'],
+                                        'qty' => $request['requested_qty'],
+                                        'store' => $request['store'],
+                                        'group' => $request['customer_group_id'] ?? '',
+                                    ]; ?>
+                                    <?php foreach ($fields as $name => $value): ?>
+                                        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                                               value="<?= $escaper->escapeHtmlAttr((string)$value) ?>">
+                                    <?php endforeach; ?>
+                                    <button type="submit" class="action-secondary">
+                                        <?= $escaper->escapeHtml(__('Diagnose')) ?>
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+    <?php if ($list['pages'] > 1): ?>
+        <nav class="kramkit-incidents__pagination" aria-label="<?= $escaper->escapeHtmlAttr(__('Incident pages')) ?>">
+            <?php if ($list['page'] > 1): ?>
+                <a href="<?= $escaper->escapeUrl($block->getWorkspaceUrl($filters, $selection, $list['page'] - 1)) ?>">
+                    <?= $escaper->escapeHtml(__('Previous')) ?>
+                </a>
+            <?php endif; ?>
+            <span><?= $escaper->escapeHtml(__('Page %1 of %2', $list['page'], $list['pages'])) ?></span>
+            <?php if ($list['page'] < $list['pages']): ?>
+                <a href="<?= $escaper->escapeUrl($block->getWorkspaceUrl($filters, $selection, $list['page'] + 1)) ?>">
+                    <?= $escaper->escapeHtml(__('Next')) ?>
+                </a>
+            <?php endif; ?>
+        </nav>
+    <?php endif; ?>
+</div>

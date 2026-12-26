@@ -1,0 +1,86 @@
+.kramkit-msi-demand {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-msi-demand__filters {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    margin-bottom: 2.4rem;
+}
+
+.kramkit-msi-demand__filters label {
+    display: grid;
+    gap: .4rem;
+    max-width: 100%;
+}
+
+.kramkit-msi-demand__filters input {
+    width: 9rem;
+}
+
+.kramkit-msi-demand__filters select {
+    max-width: 100%;
+}
+
+.kramkit-msi-demand__select-all {
+    align-items: center;
+    display: inline-flex;
+    gap: .6rem;
+}
+
+.kramkit-msi-demand__table {
+    margin: 1rem 0 1.6rem;
+}
+
+.kramkit-msi-demand__table table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.kramkit-msi-demand__table input {
+    height: 1.8rem;
+    margin: 0;
+    width: 1.8rem;
+}
+
+.kramkit-msi-demand__table small {
+    display: block;
+}
+
+.kramkit-msi-demand__sku {
+    font-weight: 600;
+    text-align: left;
+    white-space: pre-wrap;
+}
+
+.kramkit-msi-demand__details {
+    margin-top: 1.6rem;
+    max-width: 75rem;
+}
+
+@media (max-width: 1024px) {
+    .kramkit-msi-demand__sku {
+        padding: .8rem 1rem;
+    }
+
+    .kramkit-msi-demand__sku::before {
+        color: #57504d;
+        content: attr(data-label);
+        display: block;
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: .35rem;
+    }
+
+    .kramkit-msi-page .kramkit-msi-demand__table .kramkit-msi-demand__unselectable {
+        clip-path: inset(50%);
+        height: 1px;
+        overflow: hidden;
+        padding: 0;
+        position: absolute;
+        width: 1px;
+    }
+}

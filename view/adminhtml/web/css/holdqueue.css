@@ -1,0 +1,64 @@
+.kramkit-msi-hold-queue {
+    overflow-wrap: anywhere;
+}
+
+.kramkit-msi-hold-queue__filter,
+.kramkit-msi-hold-queue__cards {
+    margin-bottom: 2rem;
+}
+
+.kramkit-msi-hold-queue__fields,
+.kramkit-msi-hold-queue__cards,
+.kramkit-msi-hold-queue__facts {
+    display: grid;
+    gap: 1.2rem;
+}
+
+.kramkit-msi-hold-queue__fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    margin-bottom: 1rem;
+}
+
+.kramkit-msi-hold-queue__fields label,
+.kramkit-msi-hold-queue__fields label > span {
+    display: block;
+    min-width: 0;
+}
+
+.kramkit-msi-hold-queue__fields input,
+.kramkit-msi-hold-queue__fields select {
+    box-sizing: border-box;
+    margin-top: .4rem;
+    width: 100%;
+}
+
+.kramkit-msi-hold-queue__cards {
+    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+}
+
+.kramkit-msi-hold-queue__card {
+    border: 1px solid #d6d3d0;
+    min-width: 0;
+    padding: 1.4rem;
+}
+
+.kramkit-msi-hold-queue__facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    margin: 0 0 1.2rem;
+}
+
+.kramkit-msi-hold-queue__facts dd {
+    margin: 0;
+}
+
+.kramkit-msi-hold-queue__balances {
+    list-style: none;
+    margin: 0 0 1.2rem;
+    padding: 0;
+}
+
+.kramkit-msi-hold-queue__balances li {
+    border-top: 1px solid #dedbd9;
+    padding-top: .8rem;
+}

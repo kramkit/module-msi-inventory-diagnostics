@@ -1,0 +1,135 @@
+.kramkit-msi-page details > summary {
+    cursor: pointer;
+    display: list-item;
+    list-style: disclosure-closed inside;
+}
+
+.kramkit-msi-page details[open] > summary {
+    list-style-type: disclosure-open;
+}
+
+.kramkit-msi-page details > summary:focus-visible {
+    outline: 2px solid #176291;
+    outline-offset: 2px;
+}
+
+.kramkit-msi-page .kramkit-msi-diagnostics,
+.kramkit-msi-page .kramkit-inventory-monitor {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+}
+
+.kramkit-msi-page .kramkit-msi-diagnostics__website form {
+    margin-bottom: 1.6rem;
+}
+
+.kramkit-msi-page .kramkit-msi-diagnostics__fields label,
+.kramkit-msi-page .kramkit-msi-diagnostics__fields select,
+.kramkit-msi-page .kramkit-inventory-monitor__fields label,
+.kramkit-msi-page .kramkit-inventory-monitor__fields select {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.kramkit-msi-page .kramkit-msi-diagnostics__details .kramkit-msi-diagnostics__fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+
+.kramkit-msi-page .kramkit-msi-diagnostics__website .kramkit-msi-diagnostics__fields {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.kramkit-msi-page .kramkit-inventory-monitor__state {
+    overflow-wrap: normal;
+}
+
+@media (max-width: 1024px) {
+    body.kramkit-msi-page {
+        min-width: 0;
+    }
+
+    .kramkit-msi-page .page-content {
+        padding-inline: 1.2rem;
+    }
+
+    .kramkit-msi-page .kramkit-msi-diagnostics,
+    .kramkit-msi-page .kramkit-inventory-monitor,
+    .kramkit-msi-page .kramkit-msi-order {
+        overflow-wrap: anywhere;
+    }
+
+    .kramkit-msi-page .kramkit-msi-responsive,
+    .kramkit-msi-page .kramkit-msi-responsive > tbody,
+    .kramkit-msi-page .kramkit-msi-responsive > tbody > tr,
+    .kramkit-msi-page .kramkit-msi-responsive > tbody > tr > th,
+    .kramkit-msi-page .kramkit-msi-responsive > tbody > tr > td {
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+    }
+
+    .kramkit-msi-page .kramkit-msi-responsive > thead {
+        clip-path: inset(50%);
+        height: 1px;
+        overflow: hidden;
+        position: absolute;
+        width: 1px;
+    }
+
+    .kramkit-msi-page .kramkit-msi-responsive > tbody > tr {
+        border: 1px solid #d6d3d0;
+        margin-bottom: 1.2rem;
+    }
+
+    .kramkit-msi-page .kramkit-msi-responsive > tbody > tr > td {
+        border: 0;
+        border-top: 1px solid #e6e3e0;
+        padding: .8rem 1rem;
+    }
+
+    .kramkit-msi-page .kramkit-msi-responsive > tbody > tr > td::before {
+        color: #57504d;
+        content: attr(data-label);
+        display: block;
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: .35rem;
+    }
+
+    .kramkit-msi-page .kramkit-inventory-monitor__evidence {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .kramkit-msi-page .kramkit-msi-diagnostics__details table:not(.kramkit-msi-responsive) {
+        min-width: 50rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .kramkit-msi-page .kramkit-msi-diagnostics .kramkit-msi-diagnostics__fields,
+    .kramkit-msi-page .kramkit-msi-diagnostics .kramkit-msi-diagnostics__findings li {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kramkit-msi-page .kramkit-inventory-monitor__panel,
+    .kramkit-msi-page .kramkit-msi-diagnostics .kramkit-msi-diagnostics__form,
+    .kramkit-msi-page .kramkit-msi-diagnostics .kramkit-msi-diagnostics__website {
+        padding: 1.2rem;
+    }
+
+    .kramkit-msi-page .kramkit-inventory-monitor__fields > label,
+    .kramkit-msi-page .kramkit-inventory-monitor__fields select,
+    .kramkit-msi-page .kramkit-inventory-monitor__fields input,
+    .kramkit-msi-page .kramkit-msi-order__fields .admin__field,
+    .kramkit-msi-page .kramkit-msi-order__fields input {
+        box-sizing: border-box;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .kramkit-msi-page .page-content button {
+        max-width: 100%;
+        white-space: normal;
+    }
+}

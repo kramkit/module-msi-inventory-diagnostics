@@ -1,0 +1,131 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Recheck\Review $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$report = $block->getData('report');
+$query = $report === null
+    ? ($block->getData('return_filters') ?? [])
+    : $report['filters'] + ['group' => $report['group_id']];
+?>
+<div class="kramkit-incidents">
+    <p>
+        <a href="<?= $escaper->escapeUrl($block->getIncidentUrl($query)) ?>">
+            <?= $escaper->escapeHtml(__('Back to Inventory Incidents')) ?>
+        </a>
+    </p>
+    <?php if ($block->getData('error')): ?>
+        <div class="message message-error error" role="alert">
+            <?= $escaper->escapeHtml($block->getData('error')) ?>
+        </div>
+    <?php endif; ?>
+    <?php if (is_array($report)): ?>
+        <?php
+        $memberCount = count($report['member_watch_ids']);
+        $results = array_column($report['results'] ?? [], null, 'watch_id');
+        ?>
+        <p><?= $escaper->escapeHtml(__('Incident group %1', $report['group_id'])) ?></p>
+        <p><?= $escaper->escapeHtml(__(
+            '%1 selected out of %2 qualifying watches.',
+            count($report['watch_ids']),
+            $memberCount
+        )) ?></p>
+        <?php if ($report['status'] === 'partial'): ?>
+            <div class="message message-warning warning" role="status">
+                <?= $escaper->escapeHtml(__('Review the incomplete check results before retrying.')) ?>
+            </div>
+        <?php elseif ($report['status'] === 'applied'): ?>
+            <div class="message message-success success" role="status">
+                <?= $escaper->escapeHtml(__('All selected observations were recorded.')) ?>
+            </div>
+        <?php endif; ?>
+        <?php if (!$results && $memberCount > $report['limit']): ?>
+            <details>
+                <summary><?= $escaper->escapeHtml(__('Show member watch IDs')) ?></summary>
+                <p><?= $escaper->escapeHtml(implode(', ', $report['member_watch_ids'])) ?></p>
+            </details>
+            <form class="kramkit-incidents__filters" method="get"
+                  action="<?= $escaper->escapeUrl($block->getPreviewUrl()) ?>">
+                <?php foreach ($query as $name => $value): ?>
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                <?php endforeach; ?>
+                <div>
+                    <label for="kramkit-recheck-watch-ids">
+                        <?= $escaper->escapeHtml(__('Watch IDs (up to %1, separated by commas)', $report['limit'])) ?>
+                    </label>
+                    <input id="kramkit-recheck-watch-ids" class="admin__control-text" type="text" name="watch_ids"
+                           maxlength="300" required
+                           value="<?= $escaper->escapeHtmlAttr(implode(', ', $report['watch_ids'])) ?>">
+                </div>
+                <button type="submit" class="action-secondary">
+                    <?= $escaper->escapeHtml(__('Preview selected watches')) ?>
+                </button>
+            </form>
+        <?php endif; ?>
+        <?php if ($report['requests']): ?>
+            <?php $headings = [
+                __('Watch ID'), __('SKU'), __('Website'), __('Store View'), __('Customer Group'), __('Quantity'),
+                $results ? __('State Before → After') : __('Current State'),
+            ]; ?>
+            <?php if ($results): ?>
+                <?php $headings[] = __('Result'); ?>
+            <?php endif; ?>
+            <div class="admin__data-grid-wrap">
+                <table class="data-grid kramkit-msi-responsive">
+                    <thead>
+                    <tr>
+                        <?php foreach ($headings as $heading): ?>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml($heading) ?></th>
+                        <?php endforeach; ?>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($report['requests'] as $request): ?>
+                        <?php
+                        $result = $results[$request['watch_id']] ?? null;
+                        $state = $block->getStatusLabel($request['state']);
+                        if ($result !== null) {
+                            $state = __('%1 → %2', $state, $block->getStatusLabel($result['after_state'] ?? ''));
+                        }
+                        $values = [
+                            (string)$request['watch_id'],
+                            $request['sku'],
+                            $request['website'],
+                            $request['store'] === '' ? __('Default') : $request['store'],
+                            $request['customer_group_id'] ?? __('Default'),
+                            $request['requested_qty'],
+                            $state,
+                        ];
+                        if ($result !== null) {
+                            $values[] = $block->getStatusLabel($result['status']);
+                        }
+                        ?>
+                        <tr>
+                            <?php foreach ($values as $index => $value): ?>
+                                <td data-label="<?= $escaper->escapeHtmlAttr($headings[$index]) ?>">
+                                    <?= $escaper->escapeHtml($value) ?>
+                                </td>
+                            <?php endforeach; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+        <?php if ($block->getData('confirmation')): ?>
+            <form class="kramkit-incidents__filters" method="post"
+                  action="<?= $escaper->escapeUrl($block->getApplyUrl()) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="confirmation"
+                       value="<?= $escaper->escapeHtmlAttr($block->getData('confirmation')) ?>">
+                <div>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Run one check per selected watch and save the observation to Inventory Monitor.'
+                    )) ?></p>
+                    <button type="submit" class="action-primary">
+                        <?= $escaper->escapeHtml(__('Confirm and recheck')) ?>
+                    </button>
+                </div>
+            </form>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

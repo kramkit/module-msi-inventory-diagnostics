@@ -1,0 +1,43 @@
+{
+    "kramkit_msi_watch": {
+        "column": {
+            "id": true,
+            "sku": true,
+            "website": true,
+            "store_code": true,
+            "group_id": true,
+            "qty": true,
+            "automatic": true,
+            "state": true,
+            "checked_at": true,
+            "opened_at": true,
+            "observations": true,
+            "settled_at": true
+        },
+        "index": {
+            "KRAMKIT_MSI_WATCH_CHECKED_AT_ID": true,
+            "KRAMKIT_MSI_WATCH_STATE": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_MSI_WATCH_SKU_WEBSITE_QTY": true,
+            "KRAMKIT_MSI_WATCH_SKU_WEBSITE_STORE_CODE_GROUP_ID_QTY": true
+        }
+    },
+    "kramkit_msi_schedule": {
+        "column": {
+            "id": true,
+            "enabled": true,
+            "catalog": true,
+            "cursor_id": true,
+            "cycles": true,
+            "profile": true,
+            "last_scheduled": true,
+            "last_run": true,
+            "catalog_limit": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

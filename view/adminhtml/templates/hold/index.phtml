@@ -1,0 +1,148 @@
+<?php
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Hold\Listing $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$report = $block->getData('report');
+?>
+<div class="kramkit-msi-order">
+    <p>
+        <a href="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/report/index', ['_current' => false])) ?>">
+            <?= $escaper->escapeHtml(__('Back to MSI Inventory Diagnostics')) ?>
+        </a>
+    </p>
+    <?php if ($error = $block->getData('error')): ?>
+        <div class="message message-error error" role="alert">
+            <?= $escaper->escapeHtml($error) ?>
+        </div>
+    <?php endif; ?>
+    <?php if ($report !== null): ?>
+        <section class="kramkit-msi-order__summary" aria-labelledby="msi-hold-summary">
+            <h2 id="msi-hold-summary">
+                <?= $escaper->escapeHtml(__('Holding orders for %1', $report['sku'])) ?>
+            </h2>
+            <dl class="kramkit-msi-order__facts">
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Website')) ?></dt>
+                    <dd><?= $escaper->escapeHtml(__('%1 (%2)', $report['website_name'], $report['website'])) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Sampled stock')) ?></dt>
+                    <dd><?= $escaper->escapeHtml(__('%1 (ID %2)', $report['stock_name'], $report['stock_id'])) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Retained reservation events sampled')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($report['events']) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Net sampled movement')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($block->formatQuantity($report['sample_qty'])) ?></dd>
+                </div>
+            </dl>
+            <p><?= $escaper->escapeHtml(__(
+                'This stock-level sample can include orders from any website sharing the stock.'
+            )) ?></p>
+            <p><?= $escaper->escapeHtml(__(
+                'A negative balance holds quantity. A positive balance increases salable quantity.'
+            )) ?></p>
+            <?php if ($report['truncated'] || $report['order_lookup_truncated'] || $report['unknown_events'] > 0
+                || $report['changed'] || $report['mapping_changed']): ?>
+                <div class="message message-warning warning" role="alert">
+                    <strong><?= $escaper->escapeHtml(__('Incomplete reservation evidence')) ?></strong>
+                    <ul>
+                        <?php if ($report['truncated']): ?>
+                            <li><?= $escaper->escapeHtml(__('Older retained events exceeded the sample limit.')) ?></li>
+                        <?php endif; ?>
+                        <?php if ($report['order_lookup_truncated']): ?>
+                            <li><?= $escaper->escapeHtml(__('Order number matches exceeded the lookup limit.')) ?></li>
+                        <?php endif; ?>
+                        <?php if ($report['unknown_events'] > 0): ?>
+                            <li><?= $escaper->escapeHtml(__(
+                                '%1 events could not be assigned to a matching order with a recognized state '
+                                . '(net %2).',
+                                $report['unknown_events'],
+                                $block->formatQuantity($report['unknown_qty'])
+                            )) ?></li>
+                        <?php endif; ?>
+                        <?php if ($report['sku_variants'] > 0): ?>
+                            <li><?= $escaper->escapeHtml(__(
+                                '%1 sampled events matched only under database collation.',
+                                $report['sku_variants']
+                            )) ?></li>
+                        <?php endif; ?>
+                        <?php if ($report['changed'] || $report['mapping_changed']): ?>
+                            <li><?= $escaper->escapeHtml(__(
+                                'Inventory evidence or website stock mapping changed during the read. Try again.'
+                            )) ?></li>
+                        <?php endif; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+        </section>
+        <?php if ($report['orders'] === []): ?>
+            <p><?= $escaper->escapeHtml(__('The sample contained no matched orders with a nonzero balance.')) ?></p>
+        <?php else: ?>
+            <?php
+            $traceUrl = $block->getUrl('msidiagnostics/order/index', ['_current' => false]);
+            $formKey = $block->getFormKey();
+            ?>
+            <div class="kramkit-msi-order__table">
+                <table class="data-grid kramkit-msi-responsive">
+                    <caption><?= $escaper->escapeHtml(__('Observed nonzero reservation balances')) ?></caption>
+                    <thead>
+                        <tr>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Order number')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Store View')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Order state')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Stock ID')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Signed balance')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Action')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($report['orders'] as $order): ?>
+                            <tr>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Order number')) ?>">
+                                    <?= $escaper->escapeHtml($order['increment_id'] ?? __('Unavailable')) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Store View')) ?>">
+                                    <?= $escaper->escapeHtml($block->getStoreLabel($order['store_id'])) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Order state')) ?>">
+                                    <?= $escaper->escapeHtml($order['state']) ?>
+                                    <?php if ($order['final']): ?>
+                                        <strong>
+                                            <?= $escaper->escapeHtml(__('Final state with sampled balance')) ?>
+                                        </strong>
+                                    <?php endif; ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Stock ID')) ?>">
+                                    <?= $escaper->escapeHtml($report['stock_id']) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Signed balance')) ?>">
+                                    <?= $escaper->escapeHtml($block->formatQuantity($order['quantity'])) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Action')) ?>">
+                                    <?php if ($block->canTrace($order['increment_id'], $order['store_id'])): ?>
+                                        <form method="post" action="<?= $escaper->escapeUrl($traceUrl) ?>">
+                                            <input type="hidden" name="form_key"
+                                                   value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                            <input type="hidden" name="increment_id"
+                                                   value="<?= $escaper->escapeHtmlAttr($order['increment_id']) ?>">
+                                            <input type="hidden" name="store_id"
+                                                   value="<?= $escaper->escapeHtmlAttr($order['store_id']) ?>">
+                                            <button class="action-secondary" type="submit">
+                                                <?= $escaper->escapeHtml(__('Trace order')) ?>
+                                            </button>
+                                        </form>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('Trace unavailable')) ?>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

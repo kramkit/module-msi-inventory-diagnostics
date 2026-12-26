@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_MsiInventoryDiagnostics::view"
+             title="MSI Inventory Diagnostics"
+             translate="title"
+             module="KramKit_MsiInventoryDiagnostics"
+             sortOrder="30"
+             parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/report/index"
+             resource="KramKit_MsiInventoryDiagnostics::view"/>
+        <add id="KramKit_MsiInventoryDiagnostics::orders" title="Order Reservation Trace" translate="title"
+             module="KramKit_MsiInventoryDiagnostics" sortOrder="31" parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/order/index" resource="KramKit_MsiInventoryDiagnostics::orders"/>
+        <add id="KramKit_MsiInventoryDiagnostics::monitor" title="Inventory Monitor" translate="title"
+             module="KramKit_MsiInventoryDiagnostics" sortOrder="32" parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/monitor/index" resource="KramKit_MsiInventoryDiagnostics::monitor"/>
+        <add id="KramKit_MsiInventoryDiagnostics::reconcile" title="Warehouse Reconciliation" translate="title"
+             module="KramKit_MsiInventoryDiagnostics" sortOrder="33" parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/reconcile/index" resource="KramKit_MsiInventoryDiagnostics::reconcile"/>
+        <add id="KramKit_MsiInventoryDiagnostics::fulfillment" title="Fulfillment Check" translate="title"
+             module="KramKit_MsiInventoryDiagnostics" sortOrder="34" parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/fulfillment/index" resource="KramKit_MsiInventoryDiagnostics::view"/>
+        <add id="KramKit_MsiInventoryDiagnostics::network" title="Inventory Network" translate="title"
+             module="KramKit_MsiInventoryDiagnostics" sortOrder="35" parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/network/index" resource="KramKit_MsiInventoryDiagnostics::view"/>
+        <add id="KramKit_MsiInventoryDiagnostics::comparison" title="Inventory Comparison" translate="title"
+             module="KramKit_MsiInventoryDiagnostics" sortOrder="36" parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/comparison/index" resource="KramKit_MsiInventoryDiagnostics::view"/>
+        <add id="KramKit_MsiInventoryDiagnostics::demand" title="Inventory Demand" translate="title"
+             module="KramKit_MsiInventoryDiagnostics" sortOrder="37" parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/demand/index" resource="KramKit_MsiInventoryDiagnostics::monitor"/>
+        <add id="KramKit_MsiInventoryDiagnostics::watchlist" title="Watch List Import" translate="title"
+             module="KramKit_MsiInventoryDiagnostics" sortOrder="38" parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/watchlist/index" resource="KramKit_MsiInventoryDiagnostics::monitor"/>
+        <add id="KramKit_MsiInventoryDiagnostics::incident" title="Inventory Incidents" translate="title"
+             module="KramKit_MsiInventoryDiagnostics" sortOrder="39" parent="Magento_InventoryAdminUi::inventory"
+             action="msidiagnostics/incident/index" resource="KramKit_MsiInventoryDiagnostics::monitor"/>
+    </menu>
+</config>

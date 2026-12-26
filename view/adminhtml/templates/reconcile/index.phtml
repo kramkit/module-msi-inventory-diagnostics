@@ -1,0 +1,186 @@
+<?php
+
+use KramKit\MsiInventoryDiagnostics\Model\Reconcile\Csv;
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Reconcile\Report $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$labels = $block->getLabels();
+$report = $block->getData('report');
+$error = $block->getData('error');
+$formKey = $block->getFormKey();
+$canDiagnose = $block->canDiagnose();
+$diagnoseUrl = $canDiagnose ? $block->getUrl('msidiagnostics/report/index', ['_current' => false]) : '';
+?>
+<div class="kramkit-msi-reconcile">
+    <?php if ($error !== null): ?>
+        <div class="message message-error error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/reconcile/index')) ?>">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+        <div class="admin__field _required">
+            <label class="admin__field-label" for="msi-reconcile-csv">
+                <span><?= $escaper->escapeHtml(__('Warehouse feed CSV')) ?></span>
+            </label>
+            <div class="admin__field-control">
+                <p id="msi-reconcile-hint">
+                    <?= $escaper->escapeHtml(__(
+                        'Paste up to %1 data rows and 1 MiB with this header.',
+                        Csv::ADMIN_ROWS
+                    )) ?>
+                    <code><?= $escaper->escapeHtml(Csv::HEADER) ?></code>
+                    <?= $escaper->escapeHtml(__('Use 1 for in stock and 0 for out of stock.')) ?>
+                </p>
+                <textarea class="admin__control-textarea"
+                          id="msi-reconcile-csv"
+                          name="csv"
+                          rows="7"
+                          autocomplete="off"
+                          spellcheck="false"
+                          aria-describedby="msi-reconcile-hint"
+                          required></textarea>
+            </div>
+        </div>
+        <button type="submit" class="action-primary">
+            <span><?= $escaper->escapeHtml(__('Compare feed')) ?></span>
+        </button>
+    </form>
+    <?php if ($report !== null && $report['error'] !== null): ?>
+        <?php $message = $labels->finding($report['error']); ?>
+        <div class="message message-error error" role="alert">
+            <?= $escaper->escapeHtml($report['error_line'] === null
+                ? $message : __('Line %1. %2', $report['error_line'], $message)) ?>
+        </div>
+    <?php elseif ($report !== null): ?>
+        <?php
+        $totals = $report['totals'];
+        $columns = [
+            'source_code' => __('Source'),
+            'sku' => __('SKU'),
+            'feed_quantity' => __('Feed quantity'),
+            'magento_quantity' => __('Magento quantity'),
+            'quantity_delta' => __('Quantity delta'),
+            'feed_status' => __('Feed status'),
+            'magento_status' => __('Magento status'),
+        ];
+        $metrics = [
+            'matched' => __('Matched'),
+            'review' => __('Need review'),
+            'invalid' => __('Invalid'),
+            'warehouse_lower' => __('Feed quantity lower'),
+            'warehouse_higher' => __('Feed quantity higher'),
+            'status_differences' => __('Status differs'),
+            'comparison_unavailable' => __('Comparison unavailable'),
+        ];
+        ?>
+        <section aria-labelledby="msi-reconcile-results">
+            <h2 id="msi-reconcile-results"><?= $escaper->escapeHtml(__('Comparison results')) ?></h2>
+            <p><?= $escaper->escapeHtml(__(
+                '%1 rows, %2 matched, %3 need review, %4 invalid.',
+                $totals['rows'],
+                $totals['matched'],
+                $totals['different'],
+                $totals['invalid']
+            )) ?></p>
+            <p><?= $escaper->escapeHtml(__(
+                'Quantity delta is feed minus Magento. Results cover the submitted rows.'
+            )) ?></p>
+            <details class="kramkit-msi-reconcile__sources">
+                <summary><?= $escaper->escapeHtml(__('Source breakdown')) ?></summary>
+                <p><?= $escaper->escapeHtml(__(
+                    'Counts are per row. A row can have both a quantity and a status difference.'
+                )) ?></p>
+                <ul class="kramkit-msi-reconcile__source-list" role="list">
+                    <?php foreach ($report['sources'] as $source): ?>
+                        <?php $sourceStatus = $labels->sourceStatus($source['source_status']); ?>
+                        <li>
+                            <?php if ($source['source_code'] === null): ?>
+                                <strong><?= $escaper->escapeHtml($sourceStatus) ?></strong>
+                            <?php else: ?>
+                                <strong><?= $escaper->escapeHtml($source['source_code']) ?></strong>
+                                <span><?= $escaper->escapeHtml($sourceStatus) ?></span>
+                            <?php endif; ?>
+                            <dl>
+                                <?php foreach ($metrics as $key => $label): ?>
+                                    <div>
+                                        <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                        <dd><?= $escaper->escapeHtml((string)$source[$key]) ?></dd>
+                                    </div>
+                                <?php endforeach; ?>
+                            </dl>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </details>
+            <?php if ($totals['matched'] && ($totals['different'] + $totals['invalid'])): ?>
+                <input class="kramkit-msi-reconcile__filter"
+                       id="msi-reconcile-review"
+                       type="checkbox"
+                       aria-controls="msi-reconcile-rows">
+                <label class="kramkit-msi-reconcile__filter-label" for="msi-reconcile-review">
+                    <?= $escaper->escapeHtml(__('Show only rows that need review or correction')) ?>
+                </label>
+            <?php endif; ?>
+            <div class="kramkit-msi-reconcile__table">
+                <table class="data-grid" id="msi-reconcile-rows" role="table"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Warehouse feed rows')) ?>">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th class="data-grid-th" scope="col" role="columnheader">
+                                <?= $escaper->escapeHtml(__('Line')) ?>
+                            </th>
+                            <?php foreach ($columns as $label): ?>
+                                <th class="data-grid-th" scope="col" role="columnheader">
+                                    <?= $escaper->escapeHtml($label) ?>
+                                </th>
+                            <?php endforeach; ?>
+                            <th class="data-grid-th" scope="col" role="columnheader">
+                                <?= $escaper->escapeHtml(__('Result')) ?>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                        <?php foreach ($report['rows'] as $row): ?>
+                            <tr role="row" data-status="<?= $escaper->escapeHtmlAttr($row['status']) ?>">
+                                <th scope="row" role="rowheader">
+                                    <span class="kramkit-msi-reconcile__mobile-label" aria-hidden="true">
+                                        <?= $escaper->escapeHtml(__('Line')) ?>
+                                    </span>
+                                    <?= $escaper->escapeHtml((string)$row['line']) ?>
+                                </th>
+                                <?php foreach ($columns as $key => $label): ?>
+                                    <td role="cell">
+                                        <span class="kramkit-msi-reconcile__mobile-label" aria-hidden="true">
+                                            <?= $escaper->escapeHtml($label) ?>
+                                        </span>
+                                        <span><?= $escaper->escapeHtml((string)($row[$key] ?? '–')) ?></span>
+                                    </td>
+                                <?php endforeach; ?>
+                                <td role="cell" class="kramkit-msi-reconcile__outcome">
+                                    <strong><?= $escaper->escapeHtml($labels->status($row['status'])) ?></strong>
+                                    <?php if ($row['finding_codes']): ?>
+                                        <ul>
+                                            <?php foreach ($row['finding_codes'] as $code): ?>
+                                                <li><?= $escaper->escapeHtml($labels->finding($code)) ?></li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                    <?php if ($canDiagnose && $row['sku_exists'] && $row['status'] === 'different'): ?>
+                                        <form method="post" action="<?= $escaper->escapeUrl($diagnoseUrl) ?>">
+                                            <input type="hidden" name="form_key"
+                                                   value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                            <input type="hidden" name="sku"
+                                                   value="<?= $escaper->escapeHtmlAttr($row['sku']) ?>">
+                                            <button type="submit" class="action-secondary">
+                                                <span><?= $escaper->escapeHtml(__('Diagnose SKU')) ?></span>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    <?php endif; ?>
+</div>

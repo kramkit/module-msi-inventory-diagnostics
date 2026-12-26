@@ -1,0 +1,39 @@
+.kramkit-msi-fulfillment .kramkit-msi-fulfillment__items,
+.kramkit-msi-fulfillment .kramkit-msi-fulfillment__exclusion {
+    margin: 1.6rem 0;
+}
+
+.kramkit-msi-fulfillment__exclusion .admin__control-text {
+    max-width: 100%;
+}
+
+.kramkit-msi-fulfillment__items .admin__control-textarea {
+    display: block;
+    font-family: monospace;
+    max-width: 62rem;
+    width: 100%;
+}
+
+.kramkit-msi-fulfillment .kramkit-msi-fulfillment__line,
+.kramkit-msi-fulfillment .kramkit-msi-fulfillment__coverage {
+    border: 1px solid #e3e3e3;
+    margin: 1.2rem 0;
+    overflow-wrap: anywhere;
+    padding: 1.6rem;
+}
+
+.kramkit-msi-fulfillment__line ul,
+.kramkit-msi-fulfillment__coverage ul {
+    padding-inline-start: 2rem;
+}
+
+.kramkit-msi-fulfillment__allocation {
+    display: grid;
+    gap: 1.2rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.kramkit-msi-fulfillment__allocation dd,
+.kramkit-msi-fulfillment__allocation ul {
+    margin: 0;
+}

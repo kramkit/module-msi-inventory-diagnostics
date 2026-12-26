@@ -1,0 +1,67 @@
+.kramkit-msi-order__fields {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.6rem;
+    margin-bottom: 2.4rem;
+}
+
+.kramkit-msi-order .admin__field {
+    margin: 0;
+    max-width: 100%;
+}
+
+.kramkit-msi-order .admin__control-select {
+    max-width: 100%;
+}
+
+.kramkit-msi-order__summary {
+    background-color: #f8f8f8;
+    border: 1px solid #d6d6d6;
+    padding: 1.6rem;
+}
+
+.kramkit-msi-order__facts {
+    display: grid;
+    gap: .8rem 1.6rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    margin: 1.6rem 0;
+}
+
+.kramkit-msi-order__summary dd {
+    margin-left: 0;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-msi-order__table {
+    margin-bottom: 2.4rem;
+    overflow-x: auto;
+}
+
+.kramkit-msi-order__table .data-grid {
+    min-width: min(100%, 54rem);
+}
+
+@media (max-width: 1024px) {
+    .kramkit-msi-page .kramkit-msi-order__table .data-grid > caption {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        text-align: start;
+    }
+
+    .kramkit-msi-page .kramkit-msi-order__table th[scope='row'] {
+        border: 0;
+        padding: .8rem 1rem;
+        text-align: start;
+    }
+
+    .kramkit-msi-page .kramkit-msi-order__table th[scope='row']::before {
+        color: #57504d;
+        content: attr(data-label);
+        display: block;
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: .35rem;
+    }
+}

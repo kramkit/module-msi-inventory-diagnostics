@@ -1,0 +1,131 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Watchlist\Form $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+use KramKit\MsiInventoryDiagnostics\Model\Watchlist\Import;
+
+$labels = $block->getLabels();
+$report = $block->getData('report');
+$error = $block->getData('error');
+$confirmation = $block->getData('confirmation');
+$requests = $block->getData('requests') ?? "sku,website,qty,store,group\n";
+?>
+<div class="kramkit-watchlist">
+    <a class="kramkit-watchlist-nav"
+       href="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/monitor/index')) ?>">
+        <?= $escaper->escapeHtml(__('Inventory Monitor')) ?>
+    </a>
+    <form id="kramkit-watchlist-form"
+          method="post"
+          action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/watchlist/index')) ?>"
+          class="kramkit-watchlist-panel">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <?php if ($confirmation): ?>
+            <input type="hidden" name="confirmation" value="<?= $escaper->escapeHtmlAttr($confirmation) ?>">
+        <?php endif; ?>
+        <label class="admin__field-label" for="kramkit-watchlist-csv">
+            <?= $escaper->escapeHtml(__('Watch requests CSV')) ?>
+        </label>
+        <p id="kramkit-watchlist-csv-help">
+            <?= $escaper->escapeHtml(__(
+                'Enter up to %1 rows with the header sku,website,qty,store,group. '
+                . 'A blank quantity uses 1. Leave the store or group blank for Magento defaults. '
+                . 'Use group 0 for guests.',
+                Import::ADMIN_ROWS
+            )) ?>
+        </p>
+        <textarea class="admin__control-textarea kramkit-watchlist-csv" id="kramkit-watchlist-csv"
+                  name="requests" rows="8" required spellcheck="false"
+                  aria-describedby="kramkit-watchlist-csv-help"><?= $escaper->escapeHtml($requests) ?></textarea>
+        <div class="kramkit-watchlist-actions">
+            <button class="action-secondary" type="submit" name="operation" value="preview">
+                <span><?= $escaper->escapeHtml(__('Preview watch list')) ?></span>
+            </button>
+        </div>
+    </form>
+    <?php if ($error): ?>
+        <div class="message message-error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+
+    <?php if ($report): ?>
+        <section class="kramkit-watchlist-panel" aria-labelledby="kramkit-watchlist-results">
+            <h2 id="kramkit-watchlist-results">
+                <?= $escaper->escapeHtml($report['mode'] === 'preview' ? __('Preview') : __('Import result')) ?>
+            </h2>
+            <p><?= $escaper->escapeHtml($labels->status($report['status'])) ?></p>
+            <?php if ($report['error'] !== null): ?>
+                <div class="message message-error" role="alert">
+                    <?= $escaper->escapeHtml($labels->error($report['error'], Import::ADMIN_ROWS)) ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($report['rows']): ?>
+                <dl class="kramkit-watchlist-counts">
+                    <?php foreach ($report['counts'] as $status => $count): ?>
+                        <?php if ($count > 0): ?>
+                            <div>
+                                <dt><?= $escaper->escapeHtml($labels->row($status)) ?></dt>
+                                <dd><?= $escaper->escapeHtml((string)$count) ?></dd>
+                            </div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </dl>
+                <ol class="kramkit-watchlist-results">
+                    <?php foreach ($report['rows'] as $row): ?>
+                        <li class="kramkit-watchlist-row">
+                            <div class="kramkit-watchlist-row-heading">
+                                <strong><?= $escaper->escapeHtml(__('Line %1', $row['line'])) ?></strong>
+                                <span><?= $escaper->escapeHtml($labels->row($row['status'])) ?></span>
+                            </div>
+                            <?php if (isset($row['sku'])): ?>
+                                <dl class="kramkit-watchlist-scope">
+                                    <dt><?= $escaper->escapeHtml(__('SKU')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($row['sku']) ?></dd>
+                                    <dt><?= $escaper->escapeHtml(__('Website')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($row['website']) ?></dd>
+                                    <dt><?= $escaper->escapeHtml(__('Quantity')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($row['qty']) ?></dd>
+                                    <dt><?= $escaper->escapeHtml(__('Store view')) ?></dt>
+                                    <dd>
+                                        <?= $escaper->escapeHtml(
+                                            $row['store'] !== '' ? $row['store'] : __('Default')
+                                        ) ?>
+                                    </dd>
+                                    <dt><?= $escaper->escapeHtml(__('Customer group')) ?></dt>
+                                    <dd>
+                                        <?= $escaper->escapeHtml(
+                                            $row['group'] !== '' ? $row['group'] : __('Default')
+                                        ) ?>
+                                    </dd>
+                                </dl>
+                            <?php endif; ?>
+                            <?php if (isset($row['error'])): ?>
+                                <p>
+                                    <?= $escaper->escapeHtml(
+                                        $row['message'] ?? $labels->error($row['error'], Import::ADMIN_ROWS)
+                                    ) ?>
+                                </p>
+                            <?php elseif ($row['status'] === 'duplicate'): ?>
+                                <p><?= $escaper->escapeHtml(__('Same watch as line %1.', $row['duplicate_of'])) ?></p>
+                            <?php elseif ($row['status'] === 'automatic_conflict'): ?>
+                                <p><?= $escaper->escapeHtml(__(
+                                    'Catalog discovery already tracks this watch. Remove this row from the CSV.'
+                                )) ?></p>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            <?php endif; ?>
+            <?php if ($confirmation): ?>
+                <div class="kramkit-watchlist-actions">
+                    <p><?= $escaper->escapeHtml(__(
+                        'Confirm to check each new watch and save the list together. Preview again after editing.'
+                    )) ?></p>
+                    <button class="action-primary" form="kramkit-watchlist-form"
+                            type="submit" name="operation" value="apply">
+                        <span><?= $escaper->escapeHtml(__('Confirm watch list import')) ?></span>
+                    </button>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>

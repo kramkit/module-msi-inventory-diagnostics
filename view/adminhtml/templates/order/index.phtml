@@ -1,0 +1,280 @@
+<?php
+
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Order\Trace $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$inputs = $block->getData('inputs') ?? ['increment_id' => '', 'store_id' => ''];
+$report = $block->getData('report');
+?>
+<div class="kramkit-msi-order">
+    <nav class="kramkit-msi-order__fields" aria-label="<?= $escaper->escapeHtmlAttr(__('Order investigations')) ?>">
+        <a class="action-secondary" href="<?= $escaper->escapeUrl(
+            $block->getUrl('msidiagnostics/holdqueue/index', ['_current' => false])
+        ) ?>"><?= $escaper->escapeHtml(__('Order Hold Queue')) ?></a>
+        <a class="action-secondary" href="<?= $escaper->escapeUrl(
+            $block->getUrl('msidiagnostics/review/index', ['_current' => false])
+        ) ?>"><?= $escaper->escapeHtml(__('Reservation Discrepancy Review')) ?></a>
+    </nav>
+    <?php if ($error = $block->getData('error')): ?>
+        <div class="message message-error error" role="alert">
+            <?= $escaper->escapeHtml($error) ?>
+        </div>
+    <?php endif; ?>
+    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl(
+        'msidiagnostics/order/index',
+        ['_current' => false]
+    )) ?>">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <div class="kramkit-msi-order__fields">
+            <div class="admin__field _required">
+                <label class="admin__field-label" for="msi-order-number">
+                    <span><?= $escaper->escapeHtml(__('Order number')) ?></span>
+                </label>
+                <div class="admin__field-control">
+                    <input class="admin__control-text" id="msi-order-number" name="increment_id" type="text"
+                           maxlength="50" autocomplete="off" spellcheck="false" required
+                           value="<?= $escaper->escapeHtmlAttr($inputs['increment_id']) ?>">
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="msi-order-store">
+                    <span><?= $escaper->escapeHtml(__('Store View')) ?></span>
+                </label>
+                <div class="admin__field-control">
+                    <select class="admin__control-select" id="msi-order-store" name="store_id">
+                        <option value=""><?= $escaper->escapeHtml(__('All store views')) ?></option>
+                        <?php foreach ($block->getStoreOptions() as $id => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($id) ?>"
+                                <?php if ((string) $id === $inputs['store_id']): ?> selected<?php endif; ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <button class="action-primary" type="submit">
+                <span><?= $escaper->escapeHtml(__('Investigate order')) ?></span>
+            </button>
+        </div>
+    </form>
+
+    <?php if ($report !== null): ?>
+        <?php
+        $order = $report['order'];
+        $orderUrl = $block->getOrderUrl($order['entity_id']);
+        $stock = $report['current_stock'];
+        [$status, $nextAction] = $block->getStatusText($report['status']);
+        ?>
+        <section class="kramkit-msi-order__summary" aria-labelledby="msi-order-status">
+            <h2 id="msi-order-status"><?= $escaper->escapeHtml($status) ?></h2>
+            <p><?= $escaper->escapeHtml($nextAction) ?></p>
+            <dl class="kramkit-msi-order__facts">
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Order number')) ?></dt>
+                    <dd>
+                        <?php if ($orderUrl !== null): ?>
+                            <a href="<?= $escaper->escapeUrl($orderUrl) ?>">
+                                <?= $escaper->escapeHtml($order['increment_id']) ?>
+                            </a>
+                        <?php else: ?>
+                            <?= $escaper->escapeHtml($order['increment_id']) ?>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Order lifecycle')) ?></dt>
+                    <dd><?= $escaper->escapeHtml(__(
+                        '%1 (%2)',
+                        $block->getLifecycleLabel($report['lifecycle']),
+                        $order['status'] ?: __('Unknown')
+                    )) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Store View ID')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($order['store_id'] ?? __('Unavailable')) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Current website stock')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($stock !== null ? __(
+                        '%1 (%2, ID %3)',
+                        $stock['name'],
+                        $report['website_code'] ?? __('Website unavailable'),
+                        $stock['id']
+                    ) : __('Unavailable')) ?></dd>
+                </div>
+            </dl>
+            <?php $download = $block->getUrl('msidiagnostics/order/download', ['_current' => false]); ?>
+            <form method="post" action="<?= $escaper->escapeUrl($download) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="increment_id"
+                       value="<?= $escaper->escapeHtmlAttr($order['increment_id']) ?>">
+                <input type="hidden" name="store_id" value="<?= $escaper->escapeHtmlAttr($order['store_id'] ?? '') ?>">
+                <button class="action-secondary" type="submit">
+                    <?= $escaper->escapeHtml(__('Download redacted order evidence')) ?>
+                </button>
+                <p><?= $escaper->escapeHtml(__(
+                    'Runs a fresh trace using aliases for SKUs, stocks and sources. Review quantities before sharing.'
+                )) ?></p>
+            </form>
+            <?php if ($report['different_stocks'] !== []): ?>
+                <p><?= $escaper->escapeHtml(__(
+                    'Retained movements exist outside the current website stock, on stock IDs %1.',
+                    implode(', ', $report['different_stocks'])
+                )) ?></p>
+            <?php elseif ($report['stock_count'] > 1): ?>
+                <p><?= $escaper->escapeHtml(__('Retained movements span multiple stocks.')) ?></p>
+            <?php endif; ?>
+            <?php if (!empty($report['sku_differences'])): ?>
+                <p><strong><?= $escaper->escapeHtml(__('Check the order and catalog SKUs')) ?></strong></p>
+                <p><?= $escaper->escapeHtml(__(
+                    'Product options, SKU changes or removed products can affect how a hold is identified.'
+                )) ?></p>
+                <ul>
+                    <?php foreach ($report['sku_differences'] as $identity): ?>
+                        <li><?= $escaper->escapeHtml(__(
+                            'Order SKU %1 · Current catalog SKU %2',
+                            $identity['ordered'] !== '' ? $identity['ordered'] : __('Unavailable'),
+                            $identity['current'] ? implode(', ', $identity['current']) : __('Unavailable')
+                        )) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if ($report['coverage'] !== []): ?>
+                <ul>
+                    <?php foreach ($report['coverage'] as $reason): ?>
+                        <li><?= $escaper->escapeHtml($block->getCoverageText($reason)) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if ($report['unresolved_count'] > 0): ?>
+                <p><?= $escaper->escapeHtml(__(
+                    '%1 candidate references were unresolved.',
+                    $report['unresolved_count']
+                )) ?></p>
+            <?php endif; ?>
+            <?php if ($report['mismatch_count'] > 0): ?>
+                <p><?= $escaper->escapeHtml(__(
+                    '%1 SKU and stock groups had an observed difference.',
+                    $report['mismatch_count']
+                )) ?></p>
+            <?php endif; ?>
+            <p><?= $escaper->escapeHtml(__(
+                'Scanned %1 retained rows across %2 candidate SKUs and attributed %3 movements.',
+                $report['candidate_count'],
+                count($report['searched_skus']),
+                $report['movement_count']
+            )) ?></p>
+            <?php if ($report['searched_skus'] !== []): ?>
+                <details>
+                    <summary><?= $escaper->escapeHtml(__('Candidate SKUs')) ?></summary>
+                    <p><?= $escaper->escapeHtml(implode(', ', $report['searched_skus'])) ?></p>
+                </details>
+            <?php endif; ?>
+        </section>
+        <?php if ($report['balances'] !== []): ?>
+            <section aria-labelledby="msi-order-balances">
+                <h2 id="msi-order-balances"><?= $escaper->escapeHtml(__('Balances by SKU and stock')) ?></h2>
+                <?php if ($report['coverage'] !== []): ?>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Observed nets include only the attributed rows in this sample.'
+                    )) ?></p>
+                <?php endif; ?>
+                <?php if ($report['balance_count'] > count($report['balances'])): ?>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Showing %1 of %2 observed or comparable groups.',
+                        count($report['balances']),
+                        $report['balance_count']
+                    )) ?></p>
+                <?php endif; ?>
+                <div class="kramkit-msi-order__table" role="region" aria-labelledby="msi-order-balances" tabindex="0">
+                    <table class="data-grid kramkit-msi-responsive">
+                        <thead><tr>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('SKU')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Stock ID')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Movements')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Observed net')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Expected net')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Difference')) ?></th>
+                        </tr></thead>
+                        <tbody>
+                        <?php foreach ($report['balances'] as $balance): ?>
+                            <tr>
+                                <th scope="row" data-label="<?= $escaper->escapeHtmlAttr(__('SKU')) ?>">
+                                    <?= $escaper->escapeHtml($balance['sku']) ?>
+                                </th>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Stock ID')) ?>">
+                                    <?= $escaper->escapeHtml($balance['stock_id']) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Movements')) ?>">
+                                    <?= $escaper->escapeHtml($balance['events']) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Observed net')) ?>">
+                                    <?= $escaper->escapeHtml($block->formatUnits($balance['net'])) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Expected net')) ?>">
+                                    <?= $escaper->escapeHtml($block->formatUnits($balance['expected'])) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Difference')) ?>">
+                                    <?= $escaper->escapeHtml($block->formatUnits($balance['difference'])) ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        <?php endif; ?>
+        <?php if ($historyBlock = $block->getChildBlock('history')): ?>
+            <?php $historyBlock->setData('report', $report); ?>
+            <?= $block->getChildHtml('history') ?>
+        <?php endif; ?>
+        <?php if ($report['movements'] !== []): ?>
+            <section aria-labelledby="msi-order-movements">
+                <h2 id="msi-order-movements"><?= $escaper->escapeHtml(__('Retained reservation movements')) ?></h2>
+                <?php if ($report['movement_count'] > count($report['movements'])): ?>
+                    <p><?= $escaper->escapeHtml(__(
+                        'Showing %1 of %2 attributed movements in descending reservation ID order.',
+                        count($report['movements']),
+                        $report['movement_count']
+                    )) ?></p>
+                <?php endif; ?>
+                <div class="kramkit-msi-order__table" role="region" aria-labelledby="msi-order-movements" tabindex="0">
+                    <table class="data-grid kramkit-msi-responsive">
+                        <thead><tr>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Reservation ID')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('SKU')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Stock ID')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Event')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Order reference')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Signed quantity')) ?></th>
+                        </tr></thead>
+                        <tbody>
+                        <?php foreach ($report['movements'] as $movement): ?>
+                            <tr>
+                                <th scope="row" data-label="<?= $escaper->escapeHtmlAttr(__('Reservation ID')) ?>">
+                                    <?= $escaper->escapeHtml($movement['reservation_id']) ?>
+                                </th>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('SKU')) ?>">
+                                    <?= $escaper->escapeHtml($movement['sku']) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Stock ID')) ?>">
+                                    <?= $escaper->escapeHtml($movement['stock_id']) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Event')) ?>">
+                                    <?= $escaper->escapeHtml($block->getEventLabel($movement['event'])) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Order reference')) ?>">
+                                    <?= $escaper->escapeHtml($block->getReferenceLabel($movement['reference'])) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Signed quantity')) ?>">
+                                    <?= $escaper->escapeHtml($block->formatUnits($movement['quantity'])) ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_MsiInventoryDiagnostics::css/watchlist.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Watchlist\Form"
+                   name="kramkit.msi.diagnostics.watchlist"
+                   template="KramKit_MsiInventoryDiagnostics::watchlist/index.phtml"
+                   aclResource="KramKit_MsiInventoryDiagnostics::monitor"
+                   cacheable="false"/>
+        </referenceContainer>
+    </body>
+</page>

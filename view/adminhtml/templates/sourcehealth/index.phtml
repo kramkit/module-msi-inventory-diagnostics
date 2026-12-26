@@ -1,0 +1,164 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Sourcehealth\Results $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$inputs = $block->getData('inputs') ?? ['sku' => '', 'website' => '', 'store' => ''];
+$report = $block->getData('report');
+$labels = $block->labels();
+$tableHeadings = [
+    'source_code' => __('Source code'),
+    'priority' => __('Priority'),
+    'source_enabled' => __('Source enabled'),
+    'item_in_stock' => __('Item in stock'),
+    'quantity' => __('On-hand quantity'),
+    'threshold' => __('Notify threshold'),
+    'origin' => __('Threshold origin'),
+    'shortfall' => __('Shortfall'),
+    'status' => __('Result'),
+];
+$scopeFields = [
+    'website' => [__('Website'), __('Select a website'), $block->getWebsiteOptions()],
+    'store' => [__('Store view'), __('Website default'), $block->storeOptions()],
+];
+?>
+<div class="kramkit-msi-diagnostics kramkit-msi-sourcehealth">
+    <?php if ($error = $block->getData('error')): ?>
+        <div class="message message-error error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+
+    <form class="kramkit-msi-diagnostics__form"
+          method="post"
+          action="<?= $escaper->escapeUrl($block->getUrl('msidiagnostics/sourcehealth/index')) ?>">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <p><?= $escaper->escapeHtml(
+            __('Compare physical source quantities with low-quantity notification thresholds.')
+        ) ?></p>
+        <div class="kramkit-msi-diagnostics__fields">
+            <div class="admin__field _required">
+                <label class="admin__field-label" for="msi-sourcehealth-sku">
+                    <span><?= $escaper->escapeHtml(__('SKU')) ?></span>
+                </label>
+                <div class="admin__field-control">
+                    <input class="admin__control-text"
+                           id="msi-sourcehealth-sku"
+                           name="sku"
+                           type="text"
+                           maxlength="128"
+                           autocomplete="off"
+                           spellcheck="false"
+                           value="<?= $escaper->escapeHtmlAttr($inputs['sku']) ?>"
+                           required>
+                </div>
+            </div>
+            <?php foreach ($scopeFields as $field => [$label, $placeholder, $options]): ?>
+                <div class="admin__field<?= $field === 'website' ? ' _required' : '' ?>">
+                    <label class="admin__field-label" for="msi-sourcehealth-<?= $escaper->escapeHtmlAttr($field) ?>">
+                        <span><?= $escaper->escapeHtml($label) ?></span>
+                    </label>
+                    <div class="admin__field-control">
+                        <select class="admin__control-select"
+                                id="msi-sourcehealth-<?= $escaper->escapeHtmlAttr($field) ?>"
+                                name="<?= $escaper->escapeHtmlAttr($field) ?>"
+                                <?= $field === 'website' ? 'required' : '' ?>>
+                            <option value=""><?= $escaper->escapeHtml($placeholder) ?></option>
+                            <?php foreach ($options as $code => $name): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                                    <?php if ((string)$code === $inputs[$field]): ?> selected<?php endif; ?>>
+                                    <?= $escaper->escapeHtml(__('%1 (%2)', $name, $code)) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+            <button class="action-primary" type="submit">
+                <span><?= $escaper->escapeHtml(__('Check source health')) ?></span>
+            </button>
+        </div>
+    </form>
+
+    <?php if ($report !== null): ?>
+        <section aria-labelledby="msi-sourcehealth-result">
+            <h2 id="msi-sourcehealth-result"><?= $escaper->escapeHtml($labels->result($report['status'])) ?></h2>
+            <dl class="kramkit-msi-diagnostics__facts">
+                <?php foreach ($block->facts($report) as [$label, $value]): ?>
+                    <div>
+                        <dt><?= $escaper->escapeHtml($label) ?></dt>
+                        <dd><?= $escaper->escapeHtml($value) ?></dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+            <?php if (!in_array($report['applicability'], ['applicable', 'product_status_unavailable'], true)): ?>
+                <p><?= $escaper->escapeHtml($labels->issue($report['applicability'])) ?></p>
+            <?php endif; ?>
+            <?php if ($report['issues'] !== []): ?>
+                <ul>
+                    <?php foreach ($report['issues'] as $issue): ?>
+                        <li><?= $escaper->escapeHtml($labels->issue($issue)) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if ($report['sources'] !== []): ?>
+                <p><?= $escaper->escapeHtml(__(
+                    'Quantity equal to the notification threshold passes the comparison. '
+                    . 'Check MSI Inventory Diagnostics for salable quantity and reservations.'
+                )) ?></p>
+                <div class="kramkit-msi-diagnostics__scroll" tabindex="0" role="region"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Source threshold details')) ?>">
+                    <table class="data-grid kramkit-msi-responsive">
+                        <thead>
+                            <tr>
+                                <?php foreach ($tableHeadings as $heading): ?>
+                                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                                <?php endforeach; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($report['sources'] as $row): ?>
+                                <?php $severity = match ($row['below_threshold']) {
+                                    true => 'warning',
+                                    false => 'pass',
+                                    null => 'info',
+                                }; ?>
+                                <tr>
+                                    <th scope="row"><?= $escaper->escapeHtml($row['source_code']) ?></th>
+                                    <td data-label="<?= $escaper->escapeHtmlAttr($tableHeadings['priority']) ?>">
+                                        <?= $escaper->escapeHtml($row['priority']) ?>
+                                    </td>
+                                    <td data-label="<?= $escaper->escapeHtmlAttr($tableHeadings['source_enabled']) ?>">
+                                        <?= $escaper->escapeHtml($block->formatFlag($row['source_enabled'])) ?>
+                                    </td>
+                                    <td data-label="<?= $escaper->escapeHtmlAttr($tableHeadings['item_in_stock']) ?>">
+                                        <?= $escaper->escapeHtml($row['item_assigned']
+                                            ? $block->formatFlag($row['item_in_stock']) : __('Item missing')) ?>
+                                    </td>
+                                    <td class="kramkit-msi-sourcehealth__quantity"
+                                        data-label="<?= $escaper->escapeHtmlAttr($tableHeadings['quantity']) ?>">
+                                        <?= $escaper->escapeHtml($row['quantity'] ?? '—') ?>
+                                    </td>
+                                    <td class="kramkit-msi-sourcehealth__quantity"
+                                        data-label="<?= $escaper->escapeHtmlAttr($tableHeadings['threshold']) ?>">
+                                        <?= $escaper->escapeHtml($row['threshold'] ?? '—') ?>
+                                    </td>
+                                    <td data-label="<?= $escaper->escapeHtmlAttr($tableHeadings['origin']) ?>">
+                                        <?= $escaper->escapeHtml($labels->thresholdOrigin($row['threshold_origin'])) ?>
+                                    </td>
+                                    <td class="kramkit-msi-sourcehealth__quantity"
+                                        data-label="<?= $escaper->escapeHtmlAttr($tableHeadings['shortfall']) ?>">
+                                        <?= $escaper->escapeHtml($row['shortfall'] ?? '—') ?>
+                                    </td>
+                                    <td data-label="<?= $escaper->escapeHtmlAttr($tableHeadings['status']) ?>">
+                                        <span class="kramkit-msi-diagnostics__status"
+                                              data-status="<?= $escaper->escapeHtmlAttr($severity) ?>">
+                                            <?= $escaper->escapeHtml($labels->source($row['status'])) ?>
+                                        </span>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>

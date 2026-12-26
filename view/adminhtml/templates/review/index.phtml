@@ -1,0 +1,97 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Review\Preview $block */
+/** @var \Magento\Framework\Escaper $escaper */
+if (!$block->canView()) {
+    return;
+}
+$error = $block->getData('error');
+$rows = $block->getData('report') ?? [];
+$orderUrl = $block->getUrl('msidiagnostics/order/index', ['_current' => false]);
+$reviewUrl = $block->getUrl('msidiagnostics/review/index', ['_current' => false]);
+?>
+<div class="kramkit-msi-review">
+    <p><?= $escaper->escapeHtml(
+        __('Compare Magento’s raw discrepancy report with current order reservation evidence.')
+    ) ?></p>
+    <?php if ($error !== null): ?>
+        <div class="message message-error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+    <form method="post" action="<?= $escaper->escapeUrl($reviewUrl) ?>" class="kramkit-msi-review__form">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <div class="admin__field">
+            <label class="admin__field-label" for="kramkit-msi-review-input">
+                <span><?= $escaper->escapeHtml(__('Raw reservation discrepancy lines')) ?></span>
+            </label>
+            <p id="kramkit-msi-review-help">
+                <?= $escaper->escapeHtml(__('Paste lines from')) ?>
+                <code>inventory:reservation:list-inconsistencies -r</code>.
+                <?= $escaper->escapeHtml($block->getLimitsText()) ?>
+            </p>
+            <textarea class="admin__control-textarea" id="kramkit-msi-review-input" name="raw_report" rows="6"
+                      aria-describedby="kramkit-msi-review-help" autocomplete="off" spellcheck="false"
+                      required></textarea>
+        </div>
+        <button class="action-primary" type="submit">
+            <span><?= $escaper->escapeHtml(__('Review discrepancies')) ?></span>
+        </button>
+    </form>
+
+    <?php if ($rows !== []): ?>
+        <section aria-labelledby="kramkit-msi-review-results">
+            <h2 id="kramkit-msi-review-results"><?= $escaper->escapeHtml(__('Review results')) ?></h2>
+            <p>
+                <?= $escaper->escapeHtml(__('Current quantity equals expected balance minus observed balance.')) ?>
+            </p>
+            <ol class="kramkit-msi-review__results">
+                <?php foreach ($rows as $row): ?>
+                    <?php [$label, $explanation] = $block->getStatusText($row['status']); ?>
+                    <li class="kramkit-msi-review__result">
+                        <h3><?= $escaper->escapeHtml(__('Line %1', $row['line'])) ?></h3>
+                        <p><strong><?= $escaper->escapeHtml($label) ?></strong></p>
+                        <p><?= $escaper->escapeHtml($explanation) ?></p>
+                        <?php if (!empty($row['opposite_stocks'])): ?>
+                            <p>
+                                <strong>
+                                    <?= $escaper->escapeHtml(__('Opposite quantity in the pasted report')) ?>
+                                </strong>
+                                <?= $escaper->escapeHtml(__(
+                                    'Check each stock separately. Stock IDs with the opposite quantity include %1.',
+                                    implode(', ', $row['opposite_stocks'])
+                                )) ?>
+                            </p>
+                        <?php endif; ?>
+                        <?php if (isset($row['increment_id'])): ?>
+                            <dl class="kramkit-msi-review__facts">
+                                <dt><?= $escaper->escapeHtml(__('Order number')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($row['increment_id']) ?></dd>
+                                <dt><?= $escaper->escapeHtml(__('SKU')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($row['sku']) ?></dd>
+                                <dt><?= $escaper->escapeHtml(__('Stock ID')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($row['stock_id']) ?></dd>
+                                <dt><?= $escaper->escapeHtml(__('Pasted quantity')) ?></dt>
+                                <dd><?= $escaper->escapeHtml($block->formatUnits($row['reported_units'])) ?></dd>
+                                <?php if (isset($row['current_units'])): ?>
+                                    <dt><?= $escaper->escapeHtml(__('Current quantity')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($block->formatUnits($row['current_units'])) ?></dd>
+                                <?php endif; ?>
+                            </dl>
+                        <?php endif; ?>
+                        <?php if (isset($row['store_id'])): ?>
+                            <form method="post" action="<?= $escaper->escapeUrl($orderUrl) ?>">
+                                <input type="hidden" name="form_key"
+                                       value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                                <input type="hidden" name="increment_id"
+                                       value="<?= $escaper->escapeHtmlAttr($row['increment_id']) ?>">
+                                <input type="hidden" name="store_id"
+                                       value="<?= $escaper->escapeHtmlAttr($row['store_id']) ?>">
+                                <button class="action-secondary" type="submit">
+                                    <span><?= $escaper->escapeHtml(__('Open order trace')) ?></span>
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+        </section>
+    <?php endif; ?>
+</div>

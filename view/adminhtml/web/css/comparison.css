@@ -1,0 +1,138 @@
+.kramkit-compare {
+    max-width: 124rem;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-compare__steps,
+.kramkit-compare__counts {
+    display: grid;
+    gap: 1.6rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 35rem), 1fr));
+}
+
+.kramkit-compare__steps form {
+    align-items: start;
+    background: #f8f8f8;
+    border: 1px solid #d6d3d0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 2rem;
+}
+
+.kramkit-compare__steps form h2 {
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+}
+
+.kramkit-compare__steps input,
+.kramkit-compare__steps textarea {
+    box-sizing: border-box;
+    margin: .6rem 0 1.6rem;
+    max-width: 100%;
+}
+
+.kramkit-compare__steps textarea {
+    font-family: monospace;
+    min-height: 8.4rem;
+    width: 100%;
+}
+
+.kramkit-compare__steps button {
+    margin-top: auto;
+}
+
+.kramkit-compare__note {
+    color: #635d58;
+    margin: 1.4rem 0 2.8rem;
+}
+
+.kramkit-compare__counts {
+    gap: .8rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    margin-bottom: 1.6rem;
+}
+
+.kramkit-compare__counts a {
+    background: #f8f8f8;
+    border-left: .4rem solid #bdb8b3;
+    padding: 1.2rem;
+}
+
+.kramkit-compare__counts a:not([href]) {
+    color: #635d58;
+    text-decoration: none;
+}
+
+.kramkit-compare__counts a[href][data-verdict='regressed'] {
+    border-color: #b2321f;
+}
+
+.kramkit-compare__counts a[href][data-verdict='improved'] {
+    border-color: #25724c;
+}
+
+.kramkit-compare__counts a[href][data-verdict='incomplete'] {
+    border-color: #a35b05;
+}
+
+.kramkit-compare__counts strong {
+    display: block;
+    font-size: 2rem;
+}
+
+.kramkit-compare__group {
+    border-top: 1px solid #d6d3d0;
+    padding: 1.4rem 0;
+    scroll-margin-top: 7rem;
+}
+
+.kramkit-compare__group summary {
+    font-size: 1.7rem;
+    font-weight: 600;
+}
+
+.kramkit-compare__group article {
+    border: 1px solid #d6d3d0;
+    margin-top: 1.2rem;
+    padding: 1.6rem;
+}
+
+.kramkit-compare__group header {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    justify-content: space-between;
+}
+
+.kramkit-compare__group h3 {
+    margin: 0 0 .6rem;
+}
+
+.kramkit-compare__group .data-grid {
+    margin-top: 1.6rem;
+    table-layout: fixed;
+}
+
+.kramkit-compare__group th[scope='row'] {
+    box-sizing: border-box;
+    padding: 1rem;
+    text-align: start;
+}
+
+.kramkit-compare__group th code {
+    display: block;
+}
+
+.kramkit-compare__watch {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-block: 1.6rem;
+}
+
+.kramkit-compare__watch span {
+    color: #57504d;
+}

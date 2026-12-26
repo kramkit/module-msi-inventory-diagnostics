@@ -1,0 +1,80 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Sourcechanges\Dashboard $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$watch = $block->getData('watch');
+$changes = $watch ? array_reverse($watch['source_history']['changes']) : $block->getData('changes');
+?>
+<section class="kramkit-inventory-monitor__panel" aria-labelledby="msi-source-changes">
+    <h2 id="msi-source-changes"><?= $escaper->escapeHtml(__('Observed source changes')) ?></h2>
+    <?php if ($watch): ?>
+        <p><?= $escaper->escapeHtml($block->coverageMessage($watch['source_history']['status'])) ?></p>
+        <?php if ($url = $block->thresholdUrl()): ?>
+            <form method="post" action="<?= $escaper->escapeUrl($url) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <?php foreach (['sku', 'website', 'store'] as $key): ?>
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($watch[$key]) ?>">
+                <?php endforeach; ?>
+                <button class="action-secondary" type="submit">
+                    <?= $escaper->escapeHtml(__('Check low quantity thresholds')) ?>
+                </button>
+            </form>
+        <?php endif; ?>
+    <?php endif; ?>
+    <p><?= $escaper->escapeHtml(__(
+        'Each row compares two checks. Multiple watches can observe the same change. '
+        . 'A source can hold units even when it is outside the website stock.'
+    )) ?></p>
+    <?php if (!$changes): ?>
+        <p><?= $escaper->escapeHtml(__('No matching changes were retained.')) ?></p>
+    <?php else: ?>
+        <div class="kramkit-inventory-monitor__scroll">
+            <table class="data-grid kramkit-msi-responsive">
+                <thead>
+                <tr>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Observed (UTC)')) ?></th>
+                    <?php if (!$watch): ?>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Watch')) ?></th>
+                    <?php endif; ?>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Source')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Stock at check')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('What changed')) ?></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($changes as $event): ?>
+                    <tr>
+                        <td data-label="<?= $escaper->escapeHtmlAttr(__('Observed (UTC)')) ?>">
+                            <?= $escaper->escapeHtml($event['at']) ?>
+                        </td>
+                        <?php if (!$watch): ?>
+                            <td data-label="<?= $escaper->escapeHtmlAttr(__('Watch')) ?>">
+                                <?php $link = $block->getUrl('msidiagnostics/monitor/index', [
+                                    '_current' => false, '_query' => ['watch_id' => $event['watch_id']],
+                                ]); ?>
+                                <a href="<?= $escaper->escapeUrl($link) ?>">
+                                    <?= $escaper->escapeHtml(__('#%1 %2', $event['watch_id'], $event['sku'])) ?>
+                                </a>
+                                <div><?= $escaper->escapeHtml(__('Website %1', $event['website'])) ?></div>
+                            </td>
+                        <?php endif; ?>
+                        <td data-label="<?= $escaper->escapeHtmlAttr(__('Source')) ?>">
+                            <?= $escaper->escapeHtml($event['source_code']) ?>
+                        </td>
+                        <td data-label="<?= $escaper->escapeHtmlAttr(__('Stock at check')) ?>">
+                            <?= $escaper->escapeHtml($event['after']['linked']
+                                ? __('Linked to #%1', $event['stock_id']) : __('Outside #%1', $event['stock_id'])) ?>
+                        </td>
+                        <td data-label="<?= $escaper->escapeHtmlAttr(__('What changed')) ?>">
+                            <?php foreach ($block->differences($event) as $difference): ?>
+                                <div><?= $escaper->escapeHtml($difference) ?></div>
+                            <?php endforeach; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>

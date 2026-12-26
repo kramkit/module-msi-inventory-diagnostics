@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_msi_diagnose" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\DiagnoseCommand</item>
+                <item name="kramkit_msi_batch" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\BatchCommand</item>
+                <item name="kramkit_msi_reconcile" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\ReconcileCommand</item>
+                <item name="kramkit_msi_fulfillment" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\FulfillmentCommand</item>
+                <item name="kramkit_msi_compare" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\CompareCommand</item>
+                <item name="kramkit_msi_network" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\NetworkCommand</item>
+                <item name="kramkit_msi_monitor" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\MonitorCommand</item>
+                <item name="kramkit_msi_demand" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\DemandCommand</item>
+                <item name="kramkit_msi_watchlist" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\WatchlistCommand</item>
+                <item name="kramkit_msi_incidents" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\IncidentsCommand</item>
+                <item name="kramkit_msi_source_health" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\SourceHealthCommand</item>
+                <item name="kramkit_msi_source_changes" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\SourceChangesCommand</item>
+                <item name="kramkit_msi_recheck" xsi:type="object">KramKit\MsiInventoryDiagnostics\Console\RecheckCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\CompareCommand">
+        <arguments>
+            <argument name="compare" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Comparison\Compare\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\MonitorCommand">
+        <arguments>
+            <argument name="monitor" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Monitor\Monitor\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\DemandCommand">
+        <arguments>
+            <argument name="report" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Demand\Report\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\WatchlistCommand">
+        <arguments>
+            <argument name="import" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Watchlist\Import\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\IncidentsCommand">
+        <arguments>
+            <argument name="reader" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Incident\Report\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\SourceChangesCommand">
+        <arguments>
+            <argument name="reader" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\SourceChanges\Report\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\RecheckCommand">
+        <arguments>
+            <argument name="selection" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Recheck\Selection\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\SourceHealthCommand">
+        <arguments>
+            <argument name="report" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\SourceHealth\Report\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Model\Monitor\Monitor">
+        <arguments>
+            <argument name="diagnose" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Diagnose\Proxy</argument>
+            <argument name="loadGuard" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Monitor\LoadGuard</argument>
+            <argument name="alerts" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Monitor\AlertSignal</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\NetworkCommand">
+        <arguments>
+            <argument name="report" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Network\Report\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\MsiInventoryDiagnostics\Console\ReconcileCommand">
+        <arguments>
+            <argument name="compare" xsi:type="object">KramKit\MsiInventoryDiagnostics\Model\Reconcile\Compare\Proxy</argument>
+        </arguments>
+    </type>
+</config>

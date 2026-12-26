@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_msi_watch" resource="default" engine="innodb" comment="Inventory Diagnostic Watch List">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="Watch ID"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false" comment="Catalog SKU"/>
+        <column xsi:type="varchar" name="website" length="64" nullable="false" comment="Website Code"/>
+        <column xsi:type="varchar" name="store_code" length="64" nullable="false" default="" comment="Explicit Store View Code"/>
+        <column xsi:type="varchar" name="group_id" length="9" nullable="false" default="" comment="Explicit Customer Group ID"/>
+        <column xsi:type="decimal" name="qty" precision="12" scale="4" nullable="false" comment="Requested Quantity"/>
+        <column xsi:type="smallint" name="automatic" unsigned="true" nullable="false" default="0" comment="Discovered by Scan"/>
+        <column xsi:type="varchar" name="state" length="16" nullable="false" default="pending" comment="Alert Lifecycle"/>
+        <column xsi:type="datetime" name="checked_at" nullable="true" comment="Last Check UTC"/>
+        <column xsi:type="datetime" name="opened_at" nullable="true" comment="Alert Confirmation UTC"/>
+        <column xsi:type="datetime" name="settled_at" nullable="true" comment="First Clear Automatic Observation UTC"/>
+        <column xsi:type="text" name="observations" nullable="true" comment="Diagnostic Observations and Incident Timeline"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_MSI_WATCH_SKU_WEBSITE_STORE_CODE_GROUP_ID_QTY">
+            <column name="sku"/><column name="website"/>
+            <column name="store_code"/><column name="group_id"/><column name="qty"/>
+        </constraint>
+        <index referenceId="KRAMKIT_MSI_WATCH_CHECKED_AT_ID" indexType="btree"><column name="checked_at"/><column name="id"/></index>
+        <index referenceId="KRAMKIT_MSI_WATCH_STATE" indexType="btree"><column name="state"/></index>
+    </table>
+    <table name="kramkit_msi_schedule" resource="default" engine="innodb" comment="Inventory Monitor Settings and Progress">
+        <column xsi:type="smallint" name="id" unsigned="true" nullable="false" comment="Schedule ID"/>
+        <column xsi:type="smallint" name="enabled" unsigned="true" nullable="false" default="0" comment="Enable Scheduled Checks"/>
+        <column xsi:type="varchar" name="catalog" length="64" nullable="false" default="" comment="Catalog Website Code"/>
+        <column xsi:type="smallint" name="catalog_limit" unsigned="true" nullable="false" default="10" comment="Catalog Products Per Batch"/>
+        <column xsi:type="int" name="cursor_id" unsigned="true" nullable="false" default="0" comment="Last Product ID"/>
+        <column xsi:type="int" name="cycles" unsigned="true" nullable="false" default="0" comment="Completed Passes"/>
+        <column xsi:type="varchar" name="profile" length="16" nullable="false" default="balanced" comment="Batch Workload"/>
+        <column xsi:type="varchar" name="last_scheduled" length="512" nullable="true" comment="Scheduled Batch Outcome"/>
+        <column xsi:type="datetime" name="last_run" nullable="true" comment="Last Batch UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+    </table>
+</schema>

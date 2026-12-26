@@ -1,0 +1,203 @@
+.kramkit-incidents {
+    --incident-border: #dedbd5;
+    --incident-paper: #fff;
+    --incident-muted: #4f5552;
+    --incident-green: #f2f6f3;
+    --incident-green-dark: #254d3c;
+    --incident-orange: #9b421f;
+    --incident-orange-light: #fff0e7;
+    display: grid;
+    gap: 1.8rem;
+    overflow-wrap: anywhere;
+}
+
+.kramkit-incidents__toolbar,
+.kramkit-incidents__filters,
+.kramkit-incidents__heading,
+.kramkit-incidents__actions,
+.kramkit-incidents__pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.6rem;
+}
+
+.kramkit-incidents__toolbar,
+.kramkit-incidents__heading {
+    justify-content: space-between;
+}
+
+.kramkit-incidents__toolbar p,
+.kramkit-incidents__heading h2,
+.kramkit-incidents__coverage p {
+    margin: 0;
+}
+
+.kramkit-incidents__filters {
+    align-items: flex-end;
+    padding: 1.4rem 1.6rem;
+    border: 1px solid var(--incident-border);
+    background: var(--incident-paper);
+}
+
+.kramkit-incidents__filters > div {
+    flex: 0 1 32rem;
+    min-inline-size: 0;
+}
+
+.kramkit-incidents__filters label {
+    display: block;
+    margin-bottom: .5rem;
+    font-weight: 600;
+}
+
+.kramkit-incidents__filters select {
+    inline-size: 100%;
+}
+
+.kramkit-incidents__filters a {
+    align-self: center;
+}
+
+.kramkit-incidents__summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: 1rem;
+    margin: 0;
+}
+
+.kramkit-incidents__metric {
+    padding: 1.3rem 1.5rem;
+    border: 1px solid var(--incident-border);
+    border-top: .3rem solid var(--incident-green-dark);
+    background: var(--incident-paper);
+}
+
+.kramkit-incidents__metric--open {
+    border-top-color: var(--incident-orange);
+}
+
+.kramkit-incidents__metric dt,
+.kramkit-incidents__scope {
+    color: var(--incident-muted);
+    font-weight: 600;
+}
+
+.kramkit-incidents__metric dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .6rem 1.2rem;
+    margin: .2rem 0 0;
+    font-size: 2.6rem;
+    font-weight: 600;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+
+.kramkit-incidents__metric dd a {
+    font-size: 1.3rem;
+    font-weight: 400;
+}
+
+.kramkit-incidents__coverage {
+    padding: 1.3rem 1.6rem;
+    border-inline-start: .3rem solid var(--incident-green-dark);
+    background: var(--incident-green);
+}
+
+.kramkit-incidents__coverage h2 {
+    margin: 0 0 .3rem;
+    font-size: 1.55rem;
+}
+
+.kramkit-incidents__heading {
+    margin: 1rem 0 1.2rem;
+}
+
+.kramkit-incidents__heading span {
+    color: var(--incident-muted);
+}
+
+.kramkit-incidents__impact {
+    max-block-size: 16rem;
+    padding: .8rem 1.2rem;
+    margin-bottom: 1rem;
+    overflow: auto;
+    background: var(--incident-green);
+}
+
+.kramkit-incidents__impact summary {
+    cursor: pointer;
+}
+
+.kramkit-incidents__impact p {
+    margin: .6rem 0 0;
+}
+
+.kramkit-incidents__groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(34rem, 100%), 1fr));
+    gap: 1.2rem;
+}
+
+.kramkit-incidents__card,
+.kramkit-incidents__empty {
+    padding: 1.5rem 1.6rem;
+    border: 1px solid var(--incident-border);
+    background: var(--incident-paper);
+}
+
+.kramkit-incidents__card {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+}
+
+.kramkit-incidents__card h3 {
+    margin: 0 0 .7rem;
+}
+
+.kramkit-incidents__card p {
+    margin: 0 0 .65rem;
+}
+
+.kramkit-incidents__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: 0;
+    margin: .3rem 0 .8rem;
+    list-style: none;
+}
+
+.kramkit-incidents__badges li {
+    padding: .2rem .7rem;
+    margin: 0;
+    color: var(--incident-green-dark);
+    background: var(--incident-green);
+    border-radius: .25rem;
+}
+
+.kramkit-incidents__badges [data-state='open'] {
+    color: var(--incident-orange);
+    background: var(--incident-orange-light);
+    font-weight: 600;
+}
+
+.kramkit-incidents__card .kramkit-incidents__next,
+.kramkit-incidents__actions {
+    margin: auto 0 0;
+    padding-top: .8rem;
+    border-top: 1px solid var(--incident-border);
+}
+
+.kramkit-incidents__pagination {
+    justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+    .kramkit-incidents__filters > div {
+        flex-basis: 100%;
+    }
+}

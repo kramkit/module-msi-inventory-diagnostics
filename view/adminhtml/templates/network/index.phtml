@@ -1,0 +1,278 @@
+<?php
+/** @var \KramKit\MsiInventoryDiagnostics\Block\Adminhtml\Network\Results $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$report = $block->getData('report');
+if ($report === null) {
+    return;
+}
+$presentation = $block->presentation();
+$fulfillment = $block->getUrl('msidiagnostics/fulfillment/index', ['_current' => false]);
+$formKey = $block->getFormKey();
+?>
+<?php if ($report['status'] !== 'complete'): ?>
+    <div class="message message-error error" role="alert">
+        <?= $escaper->escapeHtml($presentation->incomplete($report)) ?>
+    </div>
+    <?php return; ?>
+<?php endif; ?>
+
+<div class="kramkit-msi-network">
+    <p><?= $escaper->escapeHtml(__(
+        'Review live website, stock, and source assignments. Check SKU availability and salability separately.'
+    )) ?></p>
+    <?php
+    $summary = $report['summary'];
+    $tiles = [
+        [__('Websites'), $summary['websites'], null],
+        [
+            __('Stocks'),
+            $summary['stocks'],
+            __('%1 shared, %2 unassigned', $summary['shared_stocks'], $summary['orphan_stocks']),
+        ],
+        [
+            __('Sources'),
+            $summary['sources'],
+            __(
+                '%1 shared, %2 disabled, %3 unlinked',
+                $summary['shared_sources'],
+                $summary['disabled_sources'],
+                $summary['unlinked_sources']
+            ),
+        ],
+        [__('Configuration findings'), __('%1 critical, %2 warnings', $summary['critical'], $summary['warning']), null],
+    ];
+    ?>
+    <dl class="kramkit-msi-network__summary">
+        <?php foreach ($tiles as [$label, $value, $detail]): ?>
+            <div>
+                <dt><?= $escaper->escapeHtml($label) ?></dt>
+                <dd><?= $escaper->escapeHtml($value) ?></dd>
+                <?php if ($detail !== null): ?>
+                    <dd class="kramkit-msi-network__detail"><?= $escaper->escapeHtml($detail) ?></dd>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+    </dl>
+
+    <?php if ($report['findings']): ?>
+        <section aria-labelledby="msi-network-findings">
+            <h2 id="msi-network-findings"><?= $escaper->escapeHtml(__('Findings and next steps')) ?></h2>
+            <ul class="kramkit-msi-network__findings">
+                <?php foreach (['critical', 'warning', 'info'] as $severity): ?>
+                    <?php foreach ($report['findings'] as $finding): ?>
+                        <?php if ($finding['severity'] !== $severity) {
+                            continue;
+                        }
+                        [$message, $nextStep] = $presentation->finding($finding);
+                        ?>
+                        <li>
+                            <strong class="kramkit-msi-network__status"
+                                    data-status="<?= $escaper->escapeHtmlAttr($severity) ?>">
+                                <?= $escaper->escapeHtml($presentation->severity($severity)) ?>
+                            </strong>
+                            <span><?= $escaper->escapeHtml($message) ?> <?= $escaper->escapeHtml($nextStep) ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
+    <section aria-labelledby="msi-network-websites">
+        <h2 id="msi-network-websites"><?= $escaper->escapeHtml(__('Website assignments')) ?></h2>
+        <?php if ($report['websites']): ?>
+            <div class="kramkit-msi-network__scroll" role="region" aria-labelledby="msi-network-websites" tabindex="0">
+                <table class="data-grid kramkit-msi-responsive">
+                    <thead>
+                        <tr>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Website')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Active store views')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Stock')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Sole enabled source')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($report['websites'] as $website): ?>
+                            <tr>
+                                <th scope="row">
+                                    <?= $escaper->escapeHtml(__('%1 (%2)', $website['name'], $website['code'])) ?>
+                                </th>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Active store views')) ?>">
+                                    <?= $escaper->escapeHtml($website['active_store_view_count']) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Stock')) ?>">
+                                    <?php if ($website['stock_status'] === 'linked'): ?>
+                                        <?php $stockAnchor = '#msi-network-stock-' . $website['stock_id']; ?>
+                                        <a href="<?= $escaper->escapeHtmlAttr($stockAnchor) ?>">
+                                            <?= $escaper->escapeHtml(__('Stock #%1', $website['stock_id'])) ?>
+                                        </a>
+                                    <?php elseif ($website['stock_status'] === 'missing_stock'): ?>
+                                        <?= $escaper->escapeHtml(__('Missing stock #%1', $website['stock_id'])) ?>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('Unassigned')) ?>
+                                    <?php endif; ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Sole enabled source')) ?>">
+                                    <?= $escaper->escapeHtml($website['sole_source_code'] ?? __('None')) ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(__('No storefront websites found.')) ?></p>
+        <?php endif; ?>
+    </section>
+
+    <section aria-labelledby="msi-network-stocks">
+        <h2 id="msi-network-stocks"><?= $escaper->escapeHtml(__('Stocks and source priority')) ?></h2>
+        <?php if ($report['stocks']): ?>
+            <div class="kramkit-msi-network__scroll" role="region" aria-labelledby="msi-network-stocks" tabindex="0">
+                <table class="data-grid kramkit-msi-responsive">
+                    <thead>
+                        <tr>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Stock')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Websites')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Enabled sources')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Sources in priority order')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($report['stocks'] as $stock): ?>
+                            <tr id="msi-network-stock-<?= $escaper->escapeHtmlAttr($stock['id']) ?>">
+                                <th scope="row">
+                                    <?= $escaper->escapeHtml(__('%1 (#%2)', $stock['name'], $stock['id'])) ?>
+                                </th>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Websites')) ?>">
+                                    <?= $escaper->escapeHtml($stock['website_codes']
+                                        ? implode(', ', $stock['website_codes'])
+                                        : __('Unassigned')) ?>
+                                    <?php if (count($stock['website_codes']) > 1): ?>
+                                        <span class="kramkit-msi-network__detail">
+                                            <?= $escaper->escapeHtml(__('Shared')) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Enabled sources')) ?>">
+                                    <?= $escaper->escapeHtml($stock['enabled_source_count']) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Sources in priority order')) ?>">
+                                    <?php if ($stock['source_links']): ?>
+                                        <ul class="kramkit-msi-network__links">
+                                            <?php foreach ($stock['source_links'] as $link): ?>
+                                                <li><?= $escaper->escapeHtml(__(
+                                                    '%1 · %2 · Priority %3',
+                                                    $link['code'],
+                                                    $presentation->sourceState($link['state']),
+                                                    $link['priority']
+                                                )) ?></li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                        <?php if ($stock['enabled_source_count'] && $stock['active_website_codes']): ?>
+                                            <details class="kramkit-msi-network__outage">
+                                                <summary>
+                                                    <?= $escaper->escapeHtml(__('Rehearse a source outage')) ?>
+                                                </summary>
+                                                <form method="post" action="<?= $escaper->escapeUrl($fulfillment) ?>">
+                                                    <input type="hidden" name="form_key"
+                                                           value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                                    <input type="hidden" name="prepare" value="outage">
+                                                    <label>
+                                                        <?= $escaper->escapeHtml(__('Website')) ?>
+                                                        <select name="website" class="admin__control-select">
+                                                            <?php foreach ($stock['active_website_codes'] as $site): ?>
+                                                                <option value="<?= $escaper->escapeHtmlAttr($site) ?>">
+                                                                    <?= $escaper->escapeHtml($site) ?>
+                                                                </option>
+                                                            <?php endforeach; ?>
+                                                        </select>
+                                                    </label>
+                                                    <label>
+                                                        <?= $escaper->escapeHtml(__('Source to exclude')) ?>
+                                                        <select name="exclude_source" class="admin__control-select">
+                                                            <?php foreach ($stock['source_links'] as $link): ?>
+                                                                <?php if ($link['state'] === 'enabled'): ?>
+                                                                    <?php $code = $link['code']; ?>
+                                                                    <option
+                                                                        value="<?= $escaper->escapeHtmlAttr($code) ?>">
+                                                                        <?= $escaper->escapeHtml($code) ?>
+                                                                    </option>
+                                                                <?php endif; ?>
+                                                            <?php endforeach; ?>
+                                                        </select>
+                                                    </label>
+                                                    <button type="submit" class="action-secondary">
+                                                        <?= $escaper->escapeHtml(__('Enter basket items')) ?>
+                                                    </button>
+                                                </form>
+                                            </details>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('No linked sources')) ?>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(__('No stocks found.')) ?></p>
+        <?php endif; ?>
+    </section>
+
+    <section aria-labelledby="msi-network-sources">
+        <h2 id="msi-network-sources"><?= $escaper->escapeHtml(__('Sources and website dependencies')) ?></h2>
+        <?php if ($report['sources']): ?>
+            <div class="kramkit-msi-network__scroll" role="region"
+                 aria-labelledby="msi-network-sources" tabindex="0">
+                <table class="data-grid kramkit-msi-responsive">
+                    <thead>
+                        <tr>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Source')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('State')) ?></th>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Stock IDs')) ?></th>
+                            <th scope="col">
+                                <?= $escaper->escapeHtml(__('Websites relying on this source alone')) ?>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($report['sources'] as $source): ?>
+                            <tr>
+                                <th scope="row">
+                                    <?= $escaper->escapeHtml(__('%1 (%2)', $source['name'], $source['code'])) ?>
+                                </th>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('State')) ?>">
+                                    <?= $escaper->escapeHtml($presentation->sourceState(
+                                        $source['enabled'] ? 'enabled' : 'disabled'
+                                    )) ?>
+                                </td>
+                                <td data-label="<?= $escaper->escapeHtmlAttr(__('Stock IDs')) ?>">
+                                    <?= $escaper->escapeHtml($source['stock_ids']
+                                        ? implode(', ', $source['stock_ids'])
+                                        : __('Unlinked')) ?>
+                                    <?php if (count($source['stock_ids']) > 1): ?>
+                                        <span class="kramkit-msi-network__detail">
+                                            <?= $escaper->escapeHtml(__('Shared')) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+                                <td
+                                    data-label="<?= $escaper->escapeHtmlAttr(__('Sole source for')) ?>">
+                                    <?= $escaper->escapeHtml($source['sole_website_codes']
+                                        ? implode(', ', $source['sole_website_codes'])
+                                        : __('None')) ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(__('No sources found.')) ?></p>
+        <?php endif; ?>
+    </section>
+</div>
